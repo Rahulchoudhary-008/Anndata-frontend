@@ -1,4 +1,4 @@
-package com.andata
+package com.anndata
 
 import android.app.Application
 import com.facebook.react.PackageList

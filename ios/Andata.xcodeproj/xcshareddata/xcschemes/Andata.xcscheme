@@ -15,9 +15,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "13B07F861A680F5B00A75B9A"
-               BuildableName = "Andata.app"
-               BlueprintName = "Andata"
-               ReferencedContainer = "container:Andata.xcodeproj">
+               BuildableName = "anndata.app"
+               BlueprintName = "anndata"
+               ReferencedContainer = "container:anndata.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -33,9 +33,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "00E356ED1AD99517003FC87E"
-               BuildableName = "AndataTests.xctest"
-               BlueprintName = "AndataTests"
-               ReferencedContainer = "container:Andata.xcodeproj">
+               BuildableName = "anndataTests.xctest"
+               BlueprintName = "anndataTests"
+               ReferencedContainer = "container:anndata.xcodeproj">
             </BuildableReference>
          </TestableReference>
       </Testables>
@@ -55,9 +55,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "13B07F861A680F5B00A75B9A"
-            BuildableName = "Andata.app"
-            BlueprintName = "Andata"
-            ReferencedContainer = "container:Andata.xcodeproj">
+            BuildableName = "anndata.app"
+            BlueprintName = "anndata"
+            ReferencedContainer = "container:anndata.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </LaunchAction>
@@ -72,9 +72,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "13B07F861A680F5B00A75B9A"
-            BuildableName = "Andata.app"
-            BlueprintName = "Andata"
-            ReferencedContainer = "container:Andata.xcodeproj">
+            BuildableName = "anndata.app"
+            BlueprintName = "anndata"
+            ReferencedContainer = "container:anndata.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>
