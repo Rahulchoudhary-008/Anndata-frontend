@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, TextInput, TouchableOpacity, Alert, ScrollView,
 import { SafeAreaView } from 'react-native-safe-area-context';
 import LinearGradient from 'react-native-linear-gradient';
 import Icon from 'react-native-vector-icons/MaterialIcons';
+import { signupApi } from './Utils/auth'
 
 const SignupScreen = ({ navigation }) => {
   const [signupData, setSignupData] = useState({
@@ -15,7 +16,7 @@ const SignupScreen = ({ navigation }) => {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-  const handleSignup = () => {
+  const handleSignup = async () => {
     const { name, email, phone, password, confirmPassword } = signupData;
 
     if (!name || !email || !phone || !password || !confirmPassword) {
@@ -43,6 +44,8 @@ const SignupScreen = ({ navigation }) => {
       return;
     }
 
+    const res = await signupApi(signupData)
+    console.log("Signup Response:", res)
     // Simulate successful signup
     Alert.alert('Success', 'Account created successfully!', [
       {

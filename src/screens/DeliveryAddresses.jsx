@@ -1,120 +1,20 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback, memo } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Alert, Modal } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import LinearGradient from 'react-native-linear-gradient';
 import Icon from 'react-native-vector-icons/MaterialIcons';
+import AsyncStorage from '@react-native-async-storage/async-storage'
+import { useEffect } from 'react'
 
-const DeliveryAddresses = ({ navigation }) => {
-  const [addresses, setAddresses] = useState([
-    {
-      id: 1,
-      name: "Home",
-      address: "123 Main Street, Apt 4B",
-      city: "New York",
-      state: "NY",
-      zipCode: "10001",
-      isDefault: true
-    },
-    {
-      id: 2,
-      name: "Work",
-      address: "456 Office Park, Suite 300",
-      city: "New York",
-      state: "NY",
-      zipCode: "10002",
-      isDefault: false
-    }
-  ]);
-
-  const [modalVisible, setModalVisible] = useState(false);
-  const [editingAddress, setEditingAddress] = useState(null);
-  const [newAddress, setNewAddress] = useState({
-    name: '',
-    address: '',
-    city: '',
-    state: '',
-    zipCode: ''
-  });
-
-  const openAddModal = () => {
-    setEditingAddress(null);
-    setNewAddress({
-      name: '',
-      address: '',
-      city: '',
-      state: '',
-      zipCode: ''
-    });
-    setModalVisible(true);
-  };
-
-  const openEditModal = (address) => {
-    setEditingAddress(address);
-    setNewAddress({ ...address });
-    setModalVisible(true);
-  };
-
-  const handleSaveAddress = () => {
-    // Validation
-    if (!newAddress.name.trim() || !newAddress.address.trim() || 
-        !newAddress.city.trim() || !newAddress.state.trim() || !newAddress.zipCode.trim()) {
-      Alert.alert('Error', 'Please fill all fields');
-      return;
-    }
-
-    if (editingAddress) {
-      // Update existing address
-      setAddresses(addresses.map(addr => 
-        addr.id === editingAddress.id ? { ...newAddress, id: editingAddress.id } : addr
-      ));
-      Alert.alert('Success', 'Address updated successfully');
-    } else {
-      // Add new address
-      const newId = Math.max(...addresses.map(a => a.id)) + 1;
-      setAddresses([...addresses, { ...newAddress, id: newId, isDefault: false }]);
-      Alert.alert('Success', 'New address added successfully');
-    }
-    
-    setModalVisible(false);
-  };
-
-  const handleDeleteAddress = (addressId) => {
-    Alert.alert(
-      'Delete Address',
-      'Are you sure you want to delete this address?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { 
-          text: 'Delete', 
-          style: 'destructive',
-          onPress: () => {
-            const addressToDelete = addresses.find(addr => addr.id === addressId);
-            if (addressToDelete.isDefault) {
-              // If deleting default address, set another as default
-              const otherAddresses = addresses.filter(addr => addr.id !== addressId);
-              if (otherAddresses.length > 0) {
-                otherAddresses[0].isDefault = true;
-              }
-              setAddresses(otherAddresses);
-            } else {
-              setAddresses(addresses.filter(addr => addr.id !== addressId));
-            }
-            Alert.alert('Success', 'Address deleted successfully');
-          }
-        }
-      ]
-    );
-  };
-
-  const handleSetDefault = (addressId) => {
-    setAddresses(addresses.map(addr => ({
-      ...addr,
-      isDefault: addr.id === addressId
-    })));
-    Alert.alert('Success', 'Default address updated');
-  };
-
-  const AddressCard = ({ address }) => (
+// Address Card Component
+const AddressCard = memo(({ address, onEdit, onDelete, onSetDefault, onSelect, isSelected }) => (
+  <TouchableOpacity
+    style={[
+      styles.addressCard,
+      isSelected && { borderWidth: 2, borderColor: '#4CAF50' }
+    ]}
+    onPress={() => onSelect(address)}
+  >
     <View style={styles.addressCard}>
       <View style={styles.addressHeader}>
         <Text style={styles.addressName}>{address.name}</Text>
@@ -127,53 +27,128 @@ const DeliveryAddresses = ({ navigation }) => {
       </View>
       <Text style={styles.addressText}>{address.address}</Text>
       <Text style={styles.addressText}>{address.city}, {address.state} {address.zipCode}</Text>
+
       <View style={styles.addressActions}>
-        <TouchableOpacity 
-          style={styles.actionButton} 
-          onPress={() => openEditModal(address)}
-        >
+        <TouchableOpacity style={styles.actionButton} onPress={() => onEdit(address)}>
           <Icon name="edit" size={18} color="#4CAF50" />
           <Text style={styles.actionText}>Edit</Text>
         </TouchableOpacity>
-        
-        <TouchableOpacity 
-          style={styles.actionButton} 
-          onPress={() => handleDeleteAddress(address.id)}
-        >
+
+        <TouchableOpacity style={styles.actionButton} onPress={() => onDelete(address.id)}>
           <Icon name="delete" size={18} color="#dc3545" />
           <Text style={[styles.actionText, { color: '#dc3545' }]}>Delete</Text>
         </TouchableOpacity>
-        
+
         {!address.isDefault && (
-          <TouchableOpacity 
-            style={styles.actionButton} 
-            onPress={() => handleSetDefault(address.id)}
-          >
+          <TouchableOpacity style={styles.actionButton} onPress={() => onSetDefault(address.id)}>
             <Icon name="star" size={18} color="#ffc107" />
             <Text style={[styles.actionText, { color: '#ffc107' }]}>Set Default</Text>
           </TouchableOpacity>
         )}
       </View>
     </View>
-  );
 
-  const InputField = ({ label, value, onChangeText, placeholder }) => (
-    <View style={styles.inputGroup}>
-      <Text style={styles.inputLabel}>{label}</Text>
-      <TextInput
-        style={styles.textInput}
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor="#999"
-      />
-    </View>
-  );
+  </TouchableOpacity>
+));
+
+
+const InputField = memo(({ label, value, onChangeText, placeholder }) => (
+  <View style={styles.inputGroup}>
+    <Text style={styles.inputLabel}>{label}</Text>
+    <TextInput
+      style={styles.textInput}
+      value={value}
+      onChangeText={onChangeText}
+      placeholder={placeholder}
+      placeholderTextColor="#999"
+    />
+  </View>
+));
+
+const DeliveryAddresses = ({ navigation }) => {
+  const [addresses, setAddresses] = useState([])
+  const [selectedAddress, setSelectedAddress] = useState(null)
+  const [modalVisible, setModalVisible] = useState(false);
+  const [editingAddress, setEditingAddress] = useState(null);
+  const [newAddress, setNewAddress] = useState({ name: '', address: '', city: '', state: '', zipCode: '' });
+  useEffect(() => {
+    const loadAddresses = async () => {
+      const data = await AsyncStorage.getItem('addresses')
+
+      if (data) {
+        setAddresses(JSON.parse(data))
+      }
+    }
+
+    loadAddresses()
+  }, [])
+  const openAddModal = useCallback(() => {
+    setEditingAddress(null);
+    setNewAddress({ name: '', address: '', city: '', state: '', zipCode: '' });
+    setModalVisible(true);
+  }, []);
+
+  const openEditModal = useCallback((address) => {
+    setEditingAddress(address);
+    setNewAddress({ ...address });
+    setModalVisible(true);
+  }, []);
+
+  const handleSaveAddress = useCallback(async () => {
+    if (!newAddress.name.trim() || !newAddress.address.trim() || !newAddress.city.trim() || !newAddress.state.trim() || !newAddress.zipCode.trim()) {
+      Alert.alert('Error', 'Please fill all fields');
+      return;
+    }
+
+    let updatedAddresses;
+
+    if (editingAddress) {
+      updatedAddresses = addresses.map(addr =>
+        addr.id === editingAddress.id
+          ? { ...newAddress, id: editingAddress.id, isDefault: editingAddress.isDefault }
+          : addr
+      );
+    } else {
+      const newId = addresses.length ? Math.max(...addresses.map(a => a.id)) + 1 : 1;
+      updatedAddresses = [...addresses, { ...newAddress, id: newId, isDefault: false }];
+    }
+
+    setAddresses(updatedAddresses)
+
+    await AsyncStorage.setItem('addresses', JSON.stringify(updatedAddresses))
+
+    setModalVisible(false)
+  }, [editingAddress, newAddress, addresses])
+
+  const handleDeleteAddress = useCallback(async (id) => {
+    const updated = addresses.filter(a => a.id !== id)
+    setAddresses(updated)
+
+    await AsyncStorage.setItem('addresses', JSON.stringify(updated))
+  }, [addresses])
+
+  const handleSetDefault = useCallback(async (id) => {
+    const updated = addresses.map(a => ({
+      ...a,
+      isDefault: a.id === id
+    }))
+
+    setAddresses(updated)
+
+    await AsyncStorage.setItem('addresses', JSON.stringify(updated))
+  }, [addresses])
+  useEffect(() => {
+    const defaultAddr = addresses.find(a => a.isDefault)
+
+    if (defaultAddr) {
+      setSelectedAddress(defaultAddr)
+    }
+  }, [addresses])
 
   return (
     <View style={styles.container}>
       <LinearGradient colors={['#4CAF50', '#4CAF50']} style={styles.header}>
-        <SafeAreaView style={styles.safeArea}>
+        <SafeAreaView>
           <View style={styles.headerContent}>
             <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
               <Icon name="arrow-back" size={24} color="#fff" />
@@ -190,30 +165,75 @@ const DeliveryAddresses = ({ navigation }) => {
             <View style={styles.emptyState}>
               <Icon name="location-off" size={48} color="#6c757d" />
               <Text style={styles.emptyStateText}>No addresses saved</Text>
-              <Text style={styles.emptyStateSubtext}>
-                Add your first delivery address to get started
-              </Text>
+              <Text style={styles.emptyStateSubtext}>Add your first delivery address to get started</Text>
             </View>
           ) : (
             addresses.map(address => (
-              <AddressCard key={address.id} address={address} />
+              <AddressCard
+                key={address.id}
+                address={address}
+                onEdit={openEditModal}
+                onDelete={handleDeleteAddress}
+                onSetDefault={handleSetDefault}
+                onSelect={(addr) => {
+                  console.log("CLICKED:", addr)
+                  setSelectedAddress(addr)
+                }}
+                isSelected={selectedAddress?.id === address.id}
+              />
             ))
           )}
-          
+          {selectedAddress && (
+            <TouchableOpacity
+              style={{
+                backgroundColor: '#4CAF50',
+                padding: 15,
+                borderRadius: 10,
+                marginTop: 10,
+                alignItems: 'center'
+              }}
+              onPress={async () => {
+                if (!selectedAddress) {
+                  Alert.alert("Error", "Select address first")
+                  return
+                }
+
+                console.log("SELECTED:", selectedAddress)
+
+                const formattedAddress = {
+                  fullName: selectedAddress.name,
+                  phone: '9999999999',
+                  address: selectedAddress.address,
+                  city: selectedAddress.city,
+                  pincode: selectedAddress.zipCode
+                }
+
+                await AsyncStorage.setItem(
+                  'selectedAddress',
+                  JSON.stringify(formattedAddress)
+                )
+
+                const check = await AsyncStorage.getItem('selectedAddress')
+                console.log("AFTER SAVE:", check)
+
+                Alert.alert('Saved successfully')
+              }}
+            >
+              <Text style={{ color: '#fff', fontWeight: 'bold' }}>
+                Use This Address
+              </Text>
+            </TouchableOpacity>
+          )}
           <TouchableOpacity style={styles.addButton} onPress={openAddModal}>
             <Icon name="add" size={24} color="#4CAF50" />
             <Text style={styles.addButtonText}>Add New Address</Text>
           </TouchableOpacity>
+
         </View>
       </ScrollView>
 
-      {/* Add/Edit Address Modal */}
-      <Modal
-        animationType="slide"
-        transparent={true}
-        visible={modalVisible}
-        onRequestClose={() => setModalVisible(false)}
-      >
+      {/* 🟢 Modal for Add/Edit */}
+      <Modal visible={modalVisible} transparent animationType="slide">
         <View style={styles.modalContainer}>
           <View style={styles.modalContent}>
             <View style={styles.modalHeader}>
@@ -221,84 +241,26 @@ const DeliveryAddresses = ({ navigation }) => {
                 {editingAddress ? 'Edit Address' : 'Add New Address'}
               </Text>
               <TouchableOpacity onPress={() => setModalVisible(false)}>
-                <Icon name="close" size={24} color="#6c757d" />
+                <Icon name="close" size={24} color="#4CAF50" />
               </TouchableOpacity>
             </View>
 
             <ScrollView style={styles.modalBody}>
-              <InputField
-                label="Address Name"
-                value={newAddress.name}
-                onChangeText={(text) => setNewAddress({...newAddress, name: text})}
-                placeholder="e.g., Home, Work, Office"
-              />
-
-              <InputField
-                label="Street Address"
-                value={newAddress.address}
-                onChangeText={(text) => setNewAddress({...newAddress, address: text})}
-                placeholder="Enter your street address"
-              />
-
-              <View style={styles.rowInputs}>
-                <View style={[styles.inputGroup, { flex: 1, marginRight: 8 }]}>
-                  <Text style={styles.inputLabel}>City</Text>
-                  <TextInput
-                    style={styles.textInput}
-                    value={newAddress.city}
-                    onChangeText={(text) => setNewAddress({...newAddress, city: text})}
-                    placeholder="City"
-                  />
-                </View>
-
-                <View style={[styles.inputGroup, { flex: 1, marginRight: 8 }]}>
-                  <Text style={styles.inputLabel}>State</Text>
-                  <TextInput
-                    style={styles.textInput}
-                    value={newAddress.state}
-                    onChangeText={(text) => setNewAddress({...newAddress, state: text})}
-                    placeholder="State"
-                  />
-                </View>
-
-                <View style={[styles.inputGroup, { flex: 1 }]}>
-                  <Text style={styles.inputLabel}>ZIP Code</Text>
-                  <TextInput
-                    style={styles.textInput}
-                    value={newAddress.zipCode}
-                    onChangeText={(text) => setNewAddress({...newAddress, zipCode: text})}
-                    placeholder="ZIP"
-                    keyboardType="numeric"
-                  />
-                </View>
-              </View>
-
-              {!editingAddress && addresses.length > 0 && (
-                <View style={styles.defaultOption}>
-                  <Icon name="info" size={16} color="#6c757d" />
-                  <Text style={styles.defaultOptionText}>
-                    This address will be added as a secondary address
-                  </Text>
-                </View>
-              )}
+              <InputField label="Name" value={newAddress.name} onChangeText={text => setNewAddress({ ...newAddress, name: text })} placeholder="e.g. Home, Office" />
+              <InputField label="Address" value={newAddress.address} onChangeText={text => setNewAddress({ ...newAddress, address: text })} placeholder="Street address" />
+              <InputField label="City" value={newAddress.city} onChangeText={text => setNewAddress({ ...newAddress, city: text })} placeholder="City" />
+              <InputField label="State" value={newAddress.state} onChangeText={text => setNewAddress({ ...newAddress, state: text })} placeholder="State" />
+              <InputField label="Zip Code" value={newAddress.zipCode} onChangeText={text => setNewAddress({ ...newAddress, zipCode: text })} placeholder="ZIP" />
             </ScrollView>
 
             <View style={styles.modalActions}>
-              <TouchableOpacity 
-                style={styles.cancelModalButton}
-                onPress={() => setModalVisible(false)}
-              >
+              <TouchableOpacity style={styles.cancelModalButton} onPress={() => setModalVisible(false)}>
                 <Text style={styles.cancelModalButtonText}>Cancel</Text>
               </TouchableOpacity>
-              
-              <TouchableOpacity 
-                style={styles.saveModalButton}
-                onPress={handleSaveAddress}
-              >
-                <Icon name="check" size={20} color="#fff" />
-                <Text style={styles.saveModalButtonText}>
-                  {editingAddress ? 'Update Address' : 'Save Address'}
-                </Text>
+
+              <TouchableOpacity style={styles.saveModalButton} onPress={handleSaveAddress}>
+                <Icon name="save" size={20} color="#fff" />
+                <Text style={styles.saveModalButtonText}>Save</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -307,6 +269,7 @@ const DeliveryAddresses = ({ navigation }) => {
     </View>
   );
 };
+
 
 const styles = StyleSheet.create({
   container: {

@@ -1,4 +1,244 @@
-import React from 'react';
+// import React, { useEffect, useState } from 'react'
+// import {
+//   View,
+//   Text,
+//   FlatList,
+//   TouchableOpacity,
+//   Image,
+//   StyleSheet,
+//   SafeAreaView,
+//   Alert
+// } from 'react-native'
+// import Icon from 'react-native-vector-icons/FontAwesome'
+// // import {
+// //   getCart,
+// //   removeFromCart,
+// //   clearCartApi,
+// //   updateCart
+// // } from './Utils/cart'
+// // import { addToCart } from './Utils/cart'
+// import { useCart } from '../context/CartContext'
+
+// const Cart = ({ navigation }) => {
+//   const [cart, setCart] = useState(null)
+//   const [loading, setLoading] = useState(true)
+
+//   // 🔥 Load cart from backend
+//   const loadCart = async () => {
+//     try {
+//       const res = await getCart()
+//       setCart(res.data)
+//     } catch (err) {
+//       const message =
+//         err?.response?.data?.message ||
+//         'Failed to load cart'
+//       Alert.alert('Error', message)
+//     } finally {
+//       setLoading(false)
+//     }
+//   }
+
+//   useEffect(() => {
+//     loadCart()
+//   }, [])
+
+//   // 🔥 Remove item
+//   const handleRemove = async (productId) => {
+//     try {
+//       await removeFromCart(productId)
+//       loadCart()
+//     } catch (err) {
+//       Alert.alert('Error', 'Failed to remove item')
+//     }
+//   }
+
+//   // 🔥 Clear cart
+//   const handleClearCart = async () => {
+//     try {
+//       await clearCartApi()
+//       loadCart()
+//     } catch (err) {
+//       Alert.alert('Error', 'Failed to clear cart')
+//     }
+//   }
+
+//   // 🔥 Calculate total
+//   const getTotalPrice = () => {
+//     if (!cart?.items) return 0
+
+//     return cart.items.reduce(
+//       (total, item) =>
+//         total + item.product.price * item.qty,
+//       0
+//     )
+//   }
+
+//   const handleIncrease = async (productId, currentQty) => {
+//     console.log('INCREASE CLICKED', productId, currentQty)
+
+//     try {
+//       await updateCart(productId, currentQty + 1)
+//       console.log('Sent qty:', currentQty + 1)
+//       await loadCart()
+//     } catch (err) {
+//       console.log('Increase Error:', err?.response?.data)
+//       Alert.alert('Error', 'Failed to update quantity')
+//     }
+//   }
+
+//   const handleDecrease = async (productId, currentQty) => {
+//     console.log('DECREASE CLICKED', productId, currentQty)
+
+//     try {
+//       if (currentQty === 1) {
+//         console.log('Calling removeFromCart')
+//         await removeFromCart(productId)
+//       } else {
+//         console.log('Calling updateCart')
+//         await updateCart(productId, currentQty - 1)
+//       }
+
+//       loadCart()
+//     } catch (err) {
+//       console.log('ERROR RESPONSE:', err?.response)
+//       Alert.alert('Error', 'Failed to update quantity')
+//     }
+//   }
+
+
+
+
+
+//   // 🔥 Empty cart UI
+//   if (!loading && (!cart?.items || cart.items.length === 0)) {
+//     return (
+//       <SafeAreaView style={styles.container}>
+//         <View style={styles.emptyCart}>
+//           <Icon name="shopping-cart" size={80} color="#ccc" />
+//           <Text style={styles.emptyText}>
+//             Your cart is empty
+//           </Text>
+
+//           <TouchableOpacity
+//             style={styles.shopBtn}
+//             onPress={() => navigation.navigate('Home')}
+//           >
+//             <Text style={{ color: '#fff' }}>
+//               Continue Shopping
+//             </Text>
+//           </TouchableOpacity>
+//         </View>
+//       </SafeAreaView>
+//     )
+//   }
+
+//   return (
+//     <SafeAreaView style={styles.container}>
+//       {/* Header */}
+//       <View style={styles.header}>
+//         <TouchableOpacity
+//           onPress={() => navigation.goBack()}
+//         >
+//           <Icon name="arrow-left" size={20} />
+//         </TouchableOpacity>
+
+//         <Text style={styles.title}>My Cart</Text>
+
+//         <TouchableOpacity onPress={handleClearCart}>
+//           <Text style={styles.clearText}>Clear</Text>
+//         </TouchableOpacity>
+//       </View>
+
+//       {/* Cart Items */}
+//       <FlatList
+//         data={cart?.items || []}
+//         keyExtractor={(item) => item.product._id}
+//         contentContainerStyle={styles.list}
+//         renderItem={({ item }) => (
+//           <View style={styles.item}>
+
+//             {/* Product Image */}
+//             <Image
+//               source={{
+//                 uri: item.product.image
+//                   ? `http://10.0.2.2:8000${item.product.image}`
+//                   : 'https://via.placeholder.com/100'
+//               }}
+//               style={styles.image}
+//             />
+
+//             {/* Product Details */}
+//             <View style={styles.leftSection}>
+//               <Text style={styles.name}>
+//                 {item.product.name}
+//               </Text>
+
+//               <Text style={styles.price}>
+//                 ₹{item.product.price}
+//               </Text>
+
+//               {/* Quantity Controls */}
+//               <View style={styles.qtyContainer}>
+//                 <TouchableOpacity
+//                   style={styles.qtyBtn}
+//                   onPress={() =>
+//                     decreaseQty(item.product._id)
+//                   }
+//                 >
+//                   <Text style={styles.qtyText}>-</Text>
+//                 </TouchableOpacity>
+
+//                 <Text style={styles.qtyValue}>{item.qty}</Text>
+
+//                 <TouchableOpacity
+//                   style={styles.qtyBtn}
+//                   onPress={() =>
+//                     increaseQty(item.product._id)
+//                   }
+//                 >
+//                   <Text style={styles.qtyText}>+</Text>
+//                 </TouchableOpacity>
+//               </View>
+//             </View>
+
+//             {/* Remove Button */}
+//             <TouchableOpacity
+//               onPress={() =>
+//                 removeFromCart(item.product._id)
+//               }
+
+//             >
+//               <Icon name="trash" size={20} color="red" />
+//             </TouchableOpacity>
+
+//           </View>
+//         )}
+
+//       />
+
+//       {/* Footer */}
+//       <View style={styles.footer}>
+//         <Text style={styles.total}>
+//           Total: ₹{getTotalPrice()}
+//         </Text>
+
+//         <TouchableOpacity
+//           style={styles.checkoutBtn}
+//           onPress={() =>
+//             navigation.navigate('Checkout')
+//           }
+//         >
+//           <Text style={{ color: '#fff' }}>
+//             Proceed to Checkout
+//           </Text>
+//         </TouchableOpacity>
+//       </View>
+//     </SafeAreaView>
+//   )
+// }
+
+
+import React, { useState } from 'react'
 import {
   View,
   Text,
@@ -7,145 +247,314 @@ import {
   Image,
   StyleSheet,
   SafeAreaView,
-  Alert
-} from 'react-native';
-import Icon from 'react-native-vector-icons/FontAwesome';
-import { useCart } from './Search';
+  TextInput
+} from 'react-native'
+import Icon from 'react-native-vector-icons/FontAwesome'
+import { useCart } from '../context/CartContext'
+
+
+const applyCoupon = () => {
+  if (coupon === 'SAVE10') {
+    setDiscount(totalPrice * 0.1)
+  } else if (coupon === 'FLAT100') {
+    setDiscount(100)
+  } else {
+    setDiscount(0)
+    alert('Invalid Coupon')
+  }
+}
 
 const Cart = ({ navigation }) => {
-  const { 
-    cartItems, 
-    updateCartItem, 
-    removeFromCart, 
-    getTotalPrice,
-    clearCart 
-  } = useCart();
 
-  const updateQuantity = (productId, change) => {
-    const item = cartItems.find(item => item.id === productId);
-    if (item) {
-      const newQuantity = item.quantity + change;
-      updateCartItem(productId, newQuantity);
-    }
-  };
+  const { cart, increaseQty, decreaseQty, removeFromCart, clearCart, totalPrice } = useCart()
 
-  const removeItem = (productId) => {
-    Alert.alert(
-      'Remove Item',
-      'Are you sure you want to remove this item?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Remove',
-          style: 'destructive',
-          onPress: () => removeFromCart(productId)
-        }
-      ]
-    );
-  };
+  const [coupon, setCoupon] = useState('')
+  const [discount, setDiscount] = useState(0)
 
-  const handleCheckout = () => {
-    if (cartItems.length === 0) {
-      Alert.alert('Cart Empty', 'Please add items to cart before checkout');
-      return;
-    }
-    navigation.navigate('Checkout');
-  };
+  const DELIVERY_CHARGE = 40
+  const GST_PERCENT = 5
 
-  const renderCartItem = ({ item }) => (
-    <View style={styles.cartItem}>
-      <Image source={{ uri: item.image }} style={styles.cartItemImage} />
-      <View style={styles.cartItemInfo}>
-        <Text style={styles.cartItemName}>{item.name}</Text>
-        <Text style={styles.cartItemPrice}>₹{item.price}</Text>
-        <Text style={styles.cartItemUnit}>{item.unit}</Text>
-      </View>
-      <View style={styles.quantityContainer}>
-        <TouchableOpacity
-          style={styles.quantityButton}
-          onPress={() => updateQuantity(item.id, -1)}
-        >
-          <Icon name="minus" size={12} color="#fff" />
-        </TouchableOpacity>
-        <Text style={styles.quantityText}>{item.quantity}</Text>
-        <TouchableOpacity
-          style={styles.quantityButton}
-          onPress={() => updateQuantity(item.id, 1)}
-        >
-          <Icon name="plus" size={12} color="#fff" />
-        </TouchableOpacity>
-      </View>
-      <TouchableOpacity
-        style={styles.removeButton}
-        onPress={() => removeItem(item.id)}
-      >
-        <Icon name="trash" size={16} color="#ff4444" />
-      </TouchableOpacity>
-    </View>
-  );
+  const gstAmount = (totalPrice * GST_PERCENT) / 100
+  const finalAmount =
+    totalPrice + gstAmount + DELIVERY_CHARGE - discount
 
-  if (cartItems.length === 0) {
+
+  if (!cart?.items || cart.items.length === 0) {
     return (
       <SafeAreaView style={styles.container}>
-        <View style={styles.header}>
-          <TouchableOpacity onPress={() => navigation.goBack()}>
-            <Icon name="arrow-left" size={20} color="#333" />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>My Cart</Text>
-          <View style={{ width: 20 }} />
-        </View>
         <View style={styles.emptyCart}>
           <Icon name="shopping-cart" size={80} color="#ccc" />
-          <Text style={styles.emptyCartText}>Your cart is empty</Text>
-          <Text style={styles.emptyCartSubText}>Add some delicious dairy products!</Text>
-          <TouchableOpacity
-            style={styles.continueShoppingButton}
-            onPress={() => navigation.navigate('Search')}
-          >
-            <Text style={styles.continueShoppingText}>Continue Shopping</Text>
-          </TouchableOpacity>
+          <Text>Your cart is empty</Text>
         </View>
       </SafeAreaView>
-    );
+    )
   }
 
   return (
     <SafeAreaView style={styles.container}>
+
+      {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Icon name="arrow-left" size={20} color="#333" />
-        </TouchableOpacity>
         <Text style={styles.headerTitle}>My Cart</Text>
         <TouchableOpacity onPress={clearCart}>
           <Text style={styles.clearText}>Clear All</Text>
         </TouchableOpacity>
       </View>
 
-      <FlatList
-        data={cartItems}
-        renderItem={renderCartItem}
-        keyExtractor={item => item.id}
-        contentContainerStyle={styles.cartList}
-        showsVerticalScrollIndicator={false}
-      />
+      {/* Cart List */}
+      <SafeAreaView style={{ flex: 1 }}>
 
-      <View style={styles.footer}>
-        <View style={styles.totalContainer}>
-          <Text style={styles.totalText}>Total Amount:</Text>
-          <Text style={styles.totalPrice}>₹{getTotalPrice()}</Text>
+        <FlatList
+          data={cart.items}
+          keyExtractor={(item) => item.product._id}
+          contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
+
+          renderItem={({ item }) => (
+            <View style={styles.cartItem}>
+              <Image
+                source={{
+                  uri: item.product.image
+                    ? `http://10.0.2.2:8000${item.product.image}`
+                    : 'https://via.placeholder.com/100'
+                }}
+                style={styles.cartItemImage}
+              />
+
+              <View style={styles.cartItemInfo}>
+                <Text style={styles.cartItemName}>
+                  {item.product.name}
+                </Text>
+
+                <Text style={styles.cartItemPrice}>
+                  ₹{item.product.price}
+                </Text>
+
+                <View style={styles.quantityContainer}>
+                  <TouchableOpacity
+                    style={styles.quantityButton}
+                    onPress={() => decreaseQty(item.product._id)}
+                  >
+                    <Text style={styles.qtyText}>-</Text>
+                  </TouchableOpacity>
+
+                  <Text style={styles.quantityText}>
+                    {item.qty}
+                  </Text>
+
+                  <TouchableOpacity
+                    style={styles.quantityButton}
+                    onPress={() => increaseQty(item.product._id)}
+                  >
+                    <Text style={styles.qtyText}>+</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+
+              <TouchableOpacity
+                style={styles.removeButton}
+                onPress={() => removeFromCart(item.product._id)}
+              >
+                <Icon name="trash" size={20} color="red" />
+              </TouchableOpacity>
+            </View>
+          )}
+
+          ListFooterComponent={
+            <>
+              {/* Coupon Section */}
+              <View style={styles.couponContainer}>
+                <Text style={{ fontSize: 16, fontWeight: 'bold' }}>
+                  Apply Coupon
+                </Text>
+
+                <View style={styles.couponRow}>
+                  <TextInput
+                    placeholder="Enter Coupon Code"
+                    value={coupon}
+                    onChangeText={setCoupon}
+                    style={styles.couponInput}
+                  />
+
+                  <TouchableOpacity
+                    style={styles.applyBtn}
+                    onPress={applyCoupon}
+                  >
+                    <Text style={{ color: '#fff' }}>Apply</Text>
+                  </TouchableOpacity>
+                </View>
+
+                {discount > 0 && (
+                  <Text style={styles.discountText}>
+                    Discount Applied: -₹{discount.toFixed(2)}
+                  </Text>
+                )}
+              </View>
+
+              {/* Bill Section */}
+              <View style={styles.billContainer}>
+                <View style={styles.billRow}>
+                  <Text>Subtotal</Text>
+                  <Text>₹{totalPrice.toFixed(2)}</Text>
+                </View>
+
+                <View style={styles.billRow}>
+                  <Text>Delivery Charges</Text>
+                  <Text>₹{DELIVERY_CHARGE}</Text>
+                </View>
+
+                <View style={styles.billRow}>
+                  <Text>GST (18%)</Text>
+                  <Text>₹{gstAmount.toFixed(2)}</Text>
+                </View>
+
+                {discount > 0 && (
+                  <View style={styles.billRow}>
+                    <Text style={{ color: 'green' }}>Discount</Text>
+                    <Text style={{ color: 'green' }}>
+                      -₹{discount.toFixed(2)}
+                    </Text>
+                  </View>
+                )}
+
+                <View style={styles.totalDivider} />
+
+                <View style={styles.billRow}>
+                  <Text style={{ fontSize: 18, fontWeight: 'bold' }}>
+                    Total Payable
+                  </Text>
+                  <Text style={styles.totalAmount}>
+                    ₹{finalAmount.toFixed(2)}
+                  </Text>
+                </View>
+
+                <TouchableOpacity
+                  style={[styles.checkoutButton, { marginTop: 16 }]}
+                  onPress={() => navigation.navigate('Checkout')}
+                >
+                  <Text style={styles.checkoutButtonText}>
+                    Proceed to Checkout
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </>
+          }
+        />
+
+      </SafeAreaView>
+
+      {/* <View style={styles.couponContainer}>
+        <Text style={styles.sectionTitle}>Apply Coupon</Text>
+
+        <View style={styles.couponRow}>
+          <TextInput
+            placeholder="Enter Coupon Code"
+            value={coupon}
+            onChangeText={setCoupon}
+            style={styles.couponInput}
+          />
+
+          <TouchableOpacity
+            style={styles.applyBtn}
+            onPress={applyCoupon}
+          >
+            <Text style={{ color: '#fff' }}>Apply</Text>
+          </TouchableOpacity>
         </View>
-        <TouchableOpacity
-          style={styles.checkoutButton}
-          onPress={handleCheckout}
-        >
-          <Text style={styles.checkoutButtonText}>Proceed to Checkout</Text>
-          <Icon name="arrow-right" size={16} color="#fff" />
-        </TouchableOpacity>
-      </View>
-    </SafeAreaView>
-  );
-};
 
+        {discount > 0 && (
+          <Text style={styles.discountText}>
+            Discount Applied: -₹{discount.toFixed(2)}
+          </Text>
+        )}
+      </View> */}
+
+      {/* Bottom Checkout Section */}
+      {/* <View style={styles.bottomBar}>
+
+        <View style={styles.billRow}>
+          <Text>Subtotal</Text>
+          <Text>₹{totalPrice.toFixed(2)}</Text>
+        </View>
+
+        <View style={styles.billRow}>
+          <Text>Delivery Charges</Text>
+          <Text>₹{DELIVERY_CHARGE}</Text>
+        </View>
+
+        <View style={styles.billRow}>
+          <Text>GST (18%)</Text>
+          <Text>₹{gstAmount.toFixed(2)}</Text>
+        </View>
+
+        {discount > 0 && (
+          <View style={styles.billRow}>
+            <Text style={{ color: 'green' }}>Discount</Text>
+            <Text style={{ color: 'green' }}>
+              -₹{discount.toFixed(2)}
+            </Text>
+          </View>
+        )}
+
+        <View style={styles.totalDivider} />
+
+        <View style={styles.billRow}>
+          <Text style={{ fontSize: 18, fontWeight: 'bold' }}>
+            Total Payable
+          </Text>
+          <Text style={styles.totalAmount}>
+            ₹{finalAmount.toFixed(2)}
+          </Text>
+        </View>
+
+        <TouchableOpacity
+          style={[styles.checkoutButton, { marginTop: 16 }]}
+          onPress={() => navigation.navigate('Checkout')}
+        >
+          <Text style={styles.checkoutButtonText}>
+            Proceed to Checkout
+          </Text>
+        </TouchableOpacity>
+
+      </View> */}
+
+    </SafeAreaView>
+  )
+}
+
+// const styles = StyleSheet.create({
+//   container: { flex: 1, padding: 10 },
+//   item: {
+//     flexDirection: 'row',
+//     marginBottom: 15,
+//     alignItems: 'center'
+//   },
+//   image: {
+//     width: 70,
+//     height: 70,
+//     marginRight: 10
+//   },
+//   qtyContainer: {
+//     flexDirection: 'row',
+//     alignItems: 'center',
+//     gap: 10
+//   },
+//   qtyBtn: {
+//     fontSize: 20,
+//     paddingHorizontal: 10
+//   },
+//   footer: {
+//     padding: 15,
+//     borderTopWidth: 1,
+//     marginTop: 10
+//   },
+//   emptyCart: {
+//     flex: 1,
+//     justifyContent: 'center',
+//     alignItems: 'center'
+//   }
+// })
+
+// export default Cart
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -239,23 +648,24 @@ const styles = StyleSheet.create({
   quantityContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginHorizontal: 12,
+     marginTop: 6,
   },
   quantityButton: {
-    backgroundColor: '#4CAF50',
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  quantityText: {
-    marginHorizontal: 12,
-    fontSize: 14,
-    fontWeight: 'bold',
-    minWidth: 20,
-    textAlign: 'center',
-  },
+  backgroundColor: '#4CAF50',
+  minWidth: 32,          
+  height: 32,           
+  borderRadius: 16,
+  justifyContent: 'center',
+  alignItems: 'center',
+  paddingHorizontal: 6,  
+},
+ quantityText: {
+  marginHorizontal: 10,
+  fontSize: 14,
+  fontWeight: 'bold',
+  minWidth: 24,
+  textAlign: 'center',
+},
   removeButton: {
     padding: 4,
   },
@@ -295,6 +705,211 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     marginRight: 8,
   },
+  item: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: '#fff',
+    padding: 15,
+    marginBottom: 12,
+    borderRadius: 12,
+    elevation: 2
+  },
+
+  leftSection: {
+    flex: 1
+  },
+
+  name: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    marginBottom: 4
+  },
+
+  price: {
+    color: '#4CAF50',
+    fontWeight: 'bold',
+    marginBottom: 4
+  },
+
+  qty: {
+    color: '#555'
+  },
+  image: {
+    width: 70,
+    height: 70,
+    borderRadius: 10,
+    marginRight: 12
+  },
+
+  qtyContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 8
+  },
+
+  qtyBtn: {
+    backgroundColor: '#4CAF50',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 5
+  },
+
+  qtyText: {
+  color: '#fff',
+  fontSize: 16,
+  fontWeight: 'bold',
+  textAlign: 'center',
+  includeFontPadding: false,   // 🔥 Android fix
+},
+
+  qtyValue: {
+    marginHorizontal: 12,
+    fontWeight: 'bold'
+  },
+  bottomBar: {
+    pbackgroundColor: '#fff',
+    padding: 16,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    elevation: 20,
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    bottomPadding: 3,
+  },
+
+  totalLabel: {
+    fontSize: 14,
+    color: '#888'
+  },
+  totalSection: {
+    marginTop: 10
+  },
+
+  totalAmount: {
+    fontSize: 22,
+    fontWeight: 'bold',
+    color: '#4CAF50'
+  },
+
+  totalAmount: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#4CAF50'
+  },
+
+  checkoutButton: {
+    backgroundColor: '#4CAF50',
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 8
+  },
+
+  checkoutButtonText: {
+    color: '#fff',
+    fontWeight: 'bold',
+    fontSize: 16
+  },
+
+  cartItem: {
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: 14,
+    marginBottom: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    elevation: 3
+  },
+
+  cartItemImage: {
+    width: 80,
+    height: 80,
+    borderRadius: 12,
+    marginRight: 14
+  },
+  couponContainer: {
+    backgroundColor: '#fff',
+    padding: 16,
+    marginHorizontal: 16,
+    marginBottom: 120,
+    borderRadius: 12,
+    elevation: 2
+  },
+
+  couponRow: {
+    flexDirection: 'row',
+    marginTop: 10
+  },
+
+  couponInput: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: '#ddd',
+    borderRadius: 8,
+    paddingHorizontal: 12
+  },
+
+  applyBtn: {
+    backgroundColor: '#4CAF50',
+    paddingHorizontal: 16,
+    justifyContent: 'center',
+    borderRadius: 8,
+    marginLeft: 8
+  },
+
+  discountText: {
+    marginTop: 8,
+    color: 'green',
+    fontWeight: 'bold'
+  },
+
+  billRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 10
+  },
+
+  totalDivider: {
+    height: 1,
+    backgroundColor: '#ddd',
+    marginVertical: 10
+  },
+  billContainer: {
+    backgroundColor: '#fff',
+    padding: 16,
+    borderRadius: 16,
+    marginTop: 16,
+    marginBottom: 100,
+    elevation: 4
+  },
+  fixedBottom: {
+    position: 'absolute',
+    bottom: 60, // tab bar height
+    left: 0,
+    right: 0,
+    backgroundColor: '#f8f9fa',
+    paddingHorizontal: 16,
+    paddingBottom: 10
+  },
+
+  couponContainer: {
+    backgroundColor: '#fff',
+    padding: 14,
+    borderRadius: 14,
+    elevation: 4,
+    marginBottom: 12
+  },
+
+  billContainer: {
+    backgroundColor: '#fff',
+    padding: 16,
+    borderRadius: 16,
+    elevation: 6
+  }
+
 });
 
 export default Cart;

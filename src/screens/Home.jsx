@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -10,48 +10,74 @@ import {
   StatusBar,
   Dimensions
 } from 'react-native';
+
+Text.defaultProps = Text.defaultProps || {}
+Text.defaultProps.allowFontScaling = false
+
+import { Alert } from 'react-native';
 import Icon from 'react-native-vector-icons/FontAwesome';
+import { getProducts } from './Utils/product'
+import { useCart } from '../context/CartContext'
 
 const { width } = Dimensions.get('window');
 
-const Home = ({ navigation }) => {
-  // Featured products data
-  const featuredProducts = [
-    {
-      id: '1',
-      name: 'Fresh Cow Milk',
-      description: 'Pure farm fresh milk',
-      price: 60,
-      image: 'https://via.placeholder.com/150x150/4CAF50/white?text=Milk',
-      category: 'Milk'
-    },
-    {
-      id: '2',
-      name: 'Organic Curd',
-      description: 'Homemade fresh curd',
-      price: 40,
-      image: 'https://via.placeholder.com/150x150/FF9800/white?text=Curd',
-      category: 'Dairy'
-    },
-    {
-      id: '3',
-      name: 'Fresh Paneer',
-      description: 'Pure cottage cheese',
-      price: 200,
-      image: 'https://via.placeholder.com/150x150/2196F3/white?text=Paneer',
-      category: 'Dairy'
-    },
-    {
-      id: '4',
-      name: 'Desi Ghee',
-      description: 'Pure clarified butter',
-      price: 500,
-      image: 'https://via.placeholder.com/150x150/FFC107/white?text=Ghee',
-      category: 'Dairy'
-    }
-  ];
 
-  // Categories data
+const Home = ({ navigation }) => {
+
+  // ✅ cart context
+  const { totalItems, addToCart } = useCart()
+
+  // ✅ dynamic greeting
+  const getGreeting = () => {
+    const hour = new Date().getHours()
+
+    if (hour >= 0 && hour < 12) return 'Good Morning'
+    else if (hour >= 12 && hour < 17) return 'Good Afternoon'
+    else return 'Good Evening'
+  }
+
+  const [products, setProducts] = useState([])
+
+  useEffect(() => {
+    loadProducts()
+  }, [])
+
+  const loadProducts = async () => {
+    try {
+      const res = await getProducts()
+      setProducts(res)
+    } catch (err) {
+      console.log("LOAD PRODUCTS ERROR:", err)
+      Alert.alert('Error', 'Failed to load products')
+    }
+  }
+
+  const handleAddToCart = async (productId) => {
+    try {
+      await addToCart(productId)
+      Alert.alert('Success', 'Item added to cart')
+    } catch (err) {
+      if (err?.response?.status === 401) {
+        Alert.alert(
+          'Login Required',
+          'Please login to add items to cart',
+          [
+            { text: 'Cancel' },
+            { text: 'Login', onPress: () => navigation.navigate('Login') }
+          ]
+        )
+        return
+      }
+
+      const message =
+        err?.response?.data?.message ||
+        err?.message ||
+        'Something went wrong'
+
+      Alert.alert('Error', message)
+    }
+  }
+
   const categories = [
     {
       id: '1',
@@ -97,7 +123,6 @@ const Home = ({ navigation }) => {
     }
   ];
 
-  // Promotional banners
   const banners = [
     {
       id: '1',
@@ -116,7 +141,7 @@ const Home = ({ navigation }) => {
   ];
 
   const renderCategoryItem = (item) => (
-    <TouchableOpacity 
+    <TouchableOpacity
       key={item.id}
       style={styles.categoryItem}
       onPress={() => navigation.navigate('Search', { category: item.name })}
@@ -130,24 +155,32 @@ const Home = ({ navigation }) => {
   );
 
   const renderProductCard = (item) => (
-    <TouchableOpacity 
-      key={item.id}
-      style={styles.productCard}
-      onPress={() => navigation.navigate('Search')}
-    >
-      <Image source={{ uri: item.image }} style={styles.productImage} />
+    <View key={item._id} style={styles.productCard}>
+     <Image
+  source={{
+    uri: item.image
+      ? `http://10.0.2.2:8000${item.image}`
+      : 'https://via.placeholder.com/150'
+  }}
+  style={styles.productImage}
+/>
       <View style={styles.productInfo}>
         <Text style={styles.productName}>{item.name}</Text>
         <Text style={styles.productDescription}>{item.description}</Text>
+
         <View style={styles.productFooter}>
           <Text style={styles.productPrice}>₹{item.price}</Text>
-          <TouchableOpacity style={styles.addButton}>
+
+          <TouchableOpacity
+            style={styles.addButton}
+            onPress={() => handleAddToCart(item._id)}
+          >
             <Icon name="plus" size={12} color="#fff" />
           </TouchableOpacity>
         </View>
       </View>
-    </TouchableOpacity>
-  );
+    </View>
+  )
 
   const renderBanner = (banner) => (
     <TouchableOpacity key={banner.id} style={[styles.banner, { backgroundColor: banner.color }]}>
@@ -156,7 +189,7 @@ const Home = ({ navigation }) => {
         <Text style={styles.bannerSubtitle}>{banner.subtitle}</Text>
         <TouchableOpacity style={styles.bannerButton}>
           <TouchableOpacity onPress={() => navigation.navigate('Search')}>
-          <Text style={styles.bannerButtonText}>Shop Now</Text>
+            <Text style={styles.bannerButtonText}>Shop Now</Text>
           </TouchableOpacity>
         </TouchableOpacity>
       </View>
@@ -167,31 +200,36 @@ const Home = ({ navigation }) => {
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar backgroundColor="#4CAF50" barStyle="light-content" />
-      
+
       {/* Header */}
       <View style={styles.header}>
         <View style={styles.headerLeft}>
           <Text style={styles.headerTitle}>Anndata</Text>
           <Text style={styles.headerSubtitle}>Fresh from farm to home</Text>
         </View>
-        <TouchableOpacity 
+        <TouchableOpacity
           style={styles.cartIcon}
           onPress={() => navigation.navigate('Cart')}
         >
           <Icon name="shopping-cart" size={20} color="#333" />
           <View style={styles.cartBadge}>
-            <Text style={styles.cartBadgeText}>2</Text>
+            <Text style={styles.cartBadgeText}>{totalItems}</Text>
           </View>
         </TouchableOpacity>
       </View>
 
-      <ScrollView 
+
+
+      <ScrollView
         style={styles.content}
+        contentContainerStyle={{ paddingBottom: 140 }}
         showsVerticalScrollIndicator={false}
       >
         {/* Welcome Section */}
         <View style={styles.welcomeSection}>
-          <Text style={styles.welcomeTitle}>Good Morning! 👋</Text>
+          <Text style={styles.welcomeTitle} allowFontScaling={false}>
+            {getGreeting()} 👋
+          </Text>
           <Text style={styles.welcomeText}>What would you like to order today?</Text>
         </View>
 
@@ -220,7 +258,7 @@ const Home = ({ navigation }) => {
         </View>
 
         {/* Search Bar */}
-        <TouchableOpacity 
+        <TouchableOpacity
           style={styles.searchBar}
           onPress={() => navigation.navigate('Search')}
         >
@@ -243,13 +281,13 @@ const Home = ({ navigation }) => {
 
         {/* Promotional Banners */}
         <View style={styles.bannersContainer}>
-        <ScrollView 
-          horizontal 
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.bannersContainerscroll}
-        >
-          {banners.map(renderBanner)}
-        </ScrollView>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.bannersContainerscroll}
+          >
+            {banners.map(renderBanner)}
+          </ScrollView>
         </View>
 
         {/* Featured Products */}
@@ -260,12 +298,12 @@ const Home = ({ navigation }) => {
               <Text style={styles.seeAllText}>See All</Text>
             </TouchableOpacity>
           </View>
-          <ScrollView 
-            horizontal 
+          <ScrollView
+            horizontal
             showsHorizontalScrollIndicator={false}
             style={styles.productsScroll}
           >
-            {featuredProducts.map(renderProductCard)}
+            {products.map(renderProductCard)}
           </ScrollView>
         </View>
 
@@ -341,6 +379,7 @@ const styles = StyleSheet.create({
     fontSize: 22,
     fontWeight: 'bold',
     color: '#4CAF50',
+    flexShrink: 1,
   },
   headerSubtitle: {
     fontSize: 12,
@@ -379,6 +418,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#333',
     marginBottom: 4,
+    flexWrap: 'wrap',
   },
   welcomeText: {
     fontSize: 16,
@@ -441,6 +481,7 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: 'bold',
     color: '#333',
+    flexShrink: 1,
   },
   seeAllText: {
     fontSize: 14,
@@ -492,11 +533,12 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 16,
     marginRight: 16,
-    width: width - 64,
-    height: 120,
+    width: width * 0.85,
+    minHeight: 120,
   },
   bannerContent: {
     flex: 1,
+    paddingRight: 10,
   },
   bannerTitle: {
     fontSize: 18,
@@ -526,6 +568,7 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 8,
+    resizeMode: 'contain',
   },
   productsScroll: {
     paddingBottom: 8,
@@ -556,6 +599,8 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#333',
     marginBottom: 4,
+    flexWrap: 'wrap',
+    flexShrink: 1,
   },
   productDescription: {
     fontSize: 12,

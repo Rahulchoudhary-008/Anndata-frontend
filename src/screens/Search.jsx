@@ -14,80 +14,82 @@ import {
   StatusBar
 } from 'react-native';
 import Icon from 'react-native-vector-icons/FontAwesome';
+import { useCart } from '../context/CartContext';
+import api from '../screens/Utils/api'
 
 const { width, height } = Dimensions.get('window');
 
 // Create a Cart Context
-const CartContext = React.createContext();
+// const CartContext = React.createContext();
 
-export const CartProvider = ({ children }) => {
-  const [cartItems, setCartItems] = useState([]);
+// export const CartProvider = ({ children }) => {
+//   const [cartItems, setCartItems] = useState([]);
 
-  const addToCart = (product) => {
-    setCartItems(prevItems => {
-      const existingItem = prevItems.find(item => item.id === product.id);
-      if (existingItem) {
-        return prevItems.map(item =>
-          item.id === product.id
-            ? { ...item, quantity: item.quantity + 1 }
-            : item
-        );
-      } else {
-        return [...prevItems, { ...product, quantity: 1 }];
-      }
-    });
-  };
+//   const addToCart = (product) => {
+//     setCartItems(prevItems => {
+//       const existingItem = prevItems.find(item => item.id === product.id);
+//       if (existingItem) {
+//         return prevItems.map(item =>
+//           item.id === product.id
+//             ? { ...item, quantity: item.quantity + 1 }
+//             : item
+//         );
+//       } else {
+//         return [...prevItems, { ...product, quantity: 1 }];
+//       }
+//     });
+//   };
 
-  const updateCartItem = (productId, quantity) => {
-    if (quantity <= 0) {
-      setCartItems(prevItems => prevItems.filter(item => item.id !== productId));
-    } else {
-      setCartItems(prevItems =>
-        prevItems.map(item =>
-          item.id === productId ? { ...item, quantity } : item
-        )
-      );
-    }
-  };
+//   const updateCartItem = (productId, quantity) => {
+//     if (quantity <= 0) {
+//       setCartItems(prevItems => prevItems.filter(item => item.id !== productId));
+//     } else {
+//       setCartItems(prevItems =>
+//         prevItems.map(item =>
+//           item.id === productId ? { ...item, quantity } : item
+//         )
+//       );
+//     }
+//   };
 
-  const removeFromCart = (productId) => {
-    setCartItems(prevItems => prevItems.filter(item => item.id !== productId));
-  };
+//   const removeFromCart = (productId) => {
+//     setCartItems(prevItems => prevItems.filter(item => item.id !== productId));
+//   };
 
-  const getTotalCartItems = () => {
-    return cartItems.reduce((total, item) => total + item.quantity, 0);
-  };
+//   const getTotalCartItems = () => {
+//     return cartItems.reduce((total, item) => total + item.quantity, 0);
+//   };
 
-  const getTotalPrice = () => {
-    return cartItems.reduce((total, item) => total + (item.price * item.quantity), 0);
-  };
+//   const getTotalPrice = () => {
+//     return cartItems.reduce((total, item) => total + (item.price * item.quantity), 0);
+//   };
 
-  const clearCart = () => {
-    setCartItems([]);
-  };
+//   const clearCart = () => {
+//     setCartItems([]);
+//   };
 
-  return (
-    <CartContext.Provider value={{
-      cartItems,
-      addToCart,
-      updateCartItem,
-      removeFromCart,
-      getTotalCartItems,
-      getTotalPrice,
-      clearCart
-    }}>
-      {children}
-    </CartContext.Provider>
-  );
-};
+//   return (
+//     <CartContext.Provider value={{
+//       cartItems,
+//       addToCart,
+//       updateCartItem,
+//       removeFromCart,
+//       getTotalCartItems,
+//       getTotalPrice,
+//       clearCart
+//     }}>
+//       {children}
+//     </CartContext.Provider>
+//   );
+// };
 
-export const useCart = () => {
-  const context = useContext(CartContext);
-  if (!context) {
-    throw new Error('useCart must be used within a CartProvider');
-  }
-  return context;
-};
+// export const useCart = () => {
+//   const context = useContext(CartContext);
+//   if (!context) {
+//     throw new Error('useCart must be used within a CartProvider');
+//   }
+//   return context;
+// };
 
 const Search = ({ navigation, route }) => {
   const [searchQuery, setSearchQuery] = useState('');
@@ -95,7 +97,7 @@ const Search = ({ navigation, route }) => {
   const [filteredProducts, setFilteredProducts] = useState([]);
   const [activeCategory, setActiveCategory] = useState('All');
   const [sortBy, setSortBy] = useState('name');
-  const { addToCart, getTotalCartItems } = useCart();
+  const { addToCart, totalItems } = useCart();
   const scrollY = new Animated.Value(0);
 
   // Categories with proper alignment
@@ -111,123 +113,137 @@ const Search = ({ navigation, route }) => {
   ];
 
   // Sample dairy products data
-  useEffect(() => {
-    const sampleProducts = [
-      {
-        id: '1',
-        name: 'Fresh Cow Milk',
-        description: 'Pure farm fresh cow milk, 100% natural with no preservatives',
-        price: 60,
-        image: 'https://via.placeholder.com/200x200/4CAF50/white?text=Cow+Milk',
-        category: 'milk',
-        unit: '1 Liter Pack',
-        rating: 4.8,
-        reviews: 124
-      },
-      {
-        id: '2',
-        name: 'Buffalo Milk',
-        description: 'Rich and creamy buffalo milk with high fat content',
-        price: 70,
-        image: 'https://via.placeholder.com/200x200/4CAF50/white?text=Buffalo+Milk',
-        category: 'milk',
-        unit: '1 Liter Pack',
-        rating: 4.6,
-        reviews: 89
-      },
-      {
-        id: '3',
-        name: 'Fresh Curd',
-        description: 'Homemade fresh curd made from pure milk ',
-        price: 40,
-        image: 'https://via.placeholder.com/200x200/FF9800/white?text=Fresh+Curd',
-        category: 'curd',
-        unit: '500g Box',
-        rating: 4.7,
-        reviews: 156
-      },
-      {
-        id: '4',
-        name: 'Premium Paneer',
-        description: 'Fresh homemade paneer with soft texture',
-        price: 200,
-        image: 'https://via.placeholder.com/200x200/2196F3/white?text=Premium+Paneer',
-        category: 'paneer',
-        unit: '250g Pack',
-        rating: 4.9,
-        reviews: 203
-      },
-      {
-        id: '5',
-        name: 'Desi Ghee',
-        description: 'Pure desi ghee made from traditional methods',
-        price: 500,
-        image: 'https://via.placeholder.com/200x200/FFC107/white?text=Desi+Ghee',
-        category: 'ghee',
-        unit: '500ml Jar',
-        rating: 4.8,
-        reviews: 178
-      },
-      {
-        id: '6',
-        name: 'White Butter',
-        description: 'Fresh white butter made from cream',
-        price: 100,
-        image: 'https://via.placeholder.com/200x200/8BC34A/white?text=White+Butter',
-        category: 'butter',
-        unit: '200g Pack',
-        rating: 4.5,
-        reviews: 92
-      },
-      {
-        id: '7',
-        name: 'Mozzarella Cheese',
-        description: 'Fresh mozzarella cheese for pizzas and pasta',
-        price: 180,
-        image: 'https://via.placeholder.com/200x200/E91E63/white?text=Mozzarella',
-        category: 'cheese',
-        unit: '200g Block',
-        rating: 4.4,
-        reviews: 67
-      },
-      {
-        id: '8',
-        name: 'Fresh Cream',
-        description: 'Pure fresh cream for cooking and desserts',
-        price: 80,
-        image: 'https://via.placeholder.com/200x200/9C27B0/white?text=Fresh+Cream',
-        category: 'cream',
-        unit: '200ml Pack',
-        rating: 4.3,
-        reviews: 45
-      },
-      {
-        id: '9',
-        name: 'Low Fat Milk',
-        description: 'Low fat milk for health conscious people',
-        price: 55,
-        image: 'https://via.placeholder.com/200x200/4CAF50/white?text=Low+Fat+Milk',
-        category: 'milk',
-        unit: '1 Liter Pack',
-        rating: 4.2,
-        reviews: 78
-      },
-      {
-        id: '10',
-        name: 'Sweet Lassi',
-        description: 'Traditional sweet lassi ready to drink',
-        price: 35,
-        image: 'https://via.placeholder.com/200x200/FF9800/white?text=Sweet+Lassi',
-        category: 'curd',
-        unit: '250ml Bottle',
-        rating: 4.6,
-        reviews: 134
-      }
-    ];
+  // useEffect(() => {
+  //   const sampleProducts = [
+  //     {
+  //       id: '1',
+  //       name: 'Fresh Cow Milk',
+  //       description: 'Pure farm fresh cow milk, 100% natural with no preservatives',
+  //       price: 60,
+  //       image: 'https://via.placeholder.com/200x200/4CAF50/white?text=Cow+Milk',
+  //       category: 'milk',
+  //       unit: '1 Liter Pack',
+  //       rating: 4.8,
+  //       reviews: 124
+  //     },
+  //     {
+  //       id: '2',
+  //       name: 'Buffalo Milk',
+  //       description: 'Rich and creamy buffalo milk with high fat content',
+  //       price: 70,
+  //       image: 'https://via.placeholder.com/200x200/4CAF50/white?text=Buffalo+Milk',
+  //       category: 'milk',
+  //       unit: '1 Liter Pack',
+  //       rating: 4.6,
+  //       reviews: 89
+  //     },
+  //     {
+  //       id: '3',
+  //       name: 'Fresh Curd',
+  //       description: 'Homemade fresh curd made from pure milk ',
+  //       price: 40,
+  //       image: 'https://via.placeholder.com/200x200/FF9800/white?text=Fresh+Curd',
+  //       category: 'curd',
+  //       unit: '500g Box',
+  //       rating: 4.7,
+  //       reviews: 156
+  //     },
+  //     {
+  //       id: '4',
+  //       name: 'Premium Paneer',
+  //       description: 'Fresh homemade paneer with soft texture',
+  //       price: 200,
+  //       image: 'https://via.placeholder.com/200x200/2196F3/white?text=Premium+Paneer',
+  //       category: 'paneer',
+  //       unit: '250g Pack',
+  //       rating: 4.9,
+  //       reviews: 203
+  //     },
+  //     {
+  //       id: '5',
+  //       name: 'Desi Ghee',
+  //       description: 'Pure desi ghee made from traditional methods',
+  //       price: 500,
+  //       image: 'https://via.placeholder.com/200x200/FFC107/white?text=Desi+Ghee',
+  //       category: 'ghee',
+  //       unit: '500ml Jar',
+  //       rating: 4.8,
+  //       reviews: 178
+  //     },
+  //     {
+  //       id: '6',
+  //       name: 'White Butter',
+  //       description: 'Fresh white butter made from cream',
+  //       price: 100,
+  //       image: 'https://via.placeholder.com/200x200/8BC34A/white?text=White+Butter',
+  //       category: 'butter',
+  //       unit: '200g Pack',
+  //       rating: 4.5,
+  //       reviews: 92
+  //     },
+  //     {
+  //       id: '7',
+  //       name: 'Mozzarella Cheese',
+  //       description: 'Fresh mozzarella cheese for pizzas and pasta',
+  //       price: 180,
+  //       image: 'https://via.placeholder.com/200x200/E91E63/white?text=Mozzarella',
+  //       category: 'cheese',
+  //       unit: '200g Block',
+  //       rating: 4.4,
+  //       reviews: 67
+  //     },
+  //     {
+  //       id: '8',
+  //       name: 'Fresh Cream',
+  //       description: 'Pure fresh cream for cooking and desserts',
+  //       price: 80,
+  //       image: 'https://via.placeholder.com/200x200/9C27B0/white?text=Fresh+Cream',
+  //       category: 'cream',
+  //       unit: '200ml Pack',
+  //       rating: 4.3,
+  //       reviews: 45
+  //     },
+  //     {
+  //       id: '9',
+  //       name: 'Low Fat Milk',
+  //       description: 'Low fat milk for health conscious people',
+  //       price: 55,
+  //       image: 'https://via.placeholder.com/200x200/4CAF50/white?text=Low+Fat+Milk',
+  //       category: 'milk',
+  //       unit: '1 Liter Pack',
+  //       rating: 4.2,
+  //       reviews: 78
+  //     },
+  //     {
+  //       id: '10',
+  //       name: 'Sweet Lassi',
+  //       description: 'Traditional sweet lassi ready to drink',
+  //       price: 35,
+  //       image: 'https://via.placeholder.com/200x200/FF9800/white?text=Sweet+Lassi',
+  //       category: 'curd',
+  //       unit: '250ml Bottle',
+  //       rating: 4.6,
+  //       reviews: 134
+  //     }
+  //   ];
 
-    setProducts(sampleProducts);
-    setFilteredProducts(sampleProducts);
-  }, []);
+  //   setProducts(sampleProducts);
+  //   setFilteredProducts(sampleProducts);
+  // }, []);
+
+  useEffect(() => {
+    const fetchProducts = async () => {
+      try {
+        const res = await api.get('/products')
+        setProducts(res.data)
+        setFilteredProducts(res.data)
+      } catch (err) {
+        console.log('Product fetch error:', err?.response?.data)
+      }
+    }
+
+    fetchProducts()
+  }, [])
 
   // Filter products based on search and category
   useEffect(() => {
@@ -244,7 +260,7 @@ const Search = ({ navigation, route }) => {
 
     // Filter by category
     if (activeCategory !== 'All') {
-      filtered = filtered.filter(product => product.category === activeCategory.toLowerCase());
+      filtered = filtered.filter(product => product.category.toLowerCase() === activeCategory.toLowerCase());
     }
 
     // Sort products
@@ -302,40 +318,47 @@ const Search = ({ navigation, route }) => {
   );
 
   const renderProductItem = ({ item }) => (
-  <TouchableOpacity 
-    style={styles.productCard}
-    activeOpacity={0.9}
-  >
-    <View style={styles.productImageContainer}>
-      <Image source={{ uri: item.image }} style={styles.productImage} />
-      <View style={styles.ratingBadge}>
-        <Icon name="star" size={10} color="#fff" />
-        <Text style={styles.ratingBadgeText}>{item.rating}</Text>
-      </View>
-    </View>
-    
-    <View style={styles.productInfo}>
-      <Text style={styles.productName} numberOfLines={2}>{item.name}</Text>
-      <Text style={styles.productDescription} numberOfLines={2}>
-        {item.description}
-      </Text>
-      <Text style={styles.productUnit}>{item.unit}</Text>
-
-      <View style={styles.productFooter}>
-        <View style={styles.priceContainer}>
-          <Text style={styles.productPrice}>₹{item.price}</Text>
-          <Text style={styles.reviewsText}>{item.reviews} reviews</Text>
+    <TouchableOpacity
+      style={styles.productCard}
+      activeOpacity={0.9}
+    >
+      <View style={styles.productImageContainer}>
+        <Image
+  source={{
+    uri: item.image
+      ? `http://10.0.2.2:8000${item.image}`
+      : 'https://via.placeholder.com/150'
+  }}
+  style={styles.productImage}
+/>
+        <View style={styles.ratingBadge}>
+          <Icon name="star" size={10} color="#fff" />
+          <Text style={styles.ratingBadgeText}>{item.rating}</Text>
         </View>
-        <TouchableOpacity
-          style={styles.addButton}
-          onPress={() => addToCart(item)}
-        >
-          <Icon name="plus" size={14} color="#fff" />
-        </TouchableOpacity>
       </View>
-    </View>
-  </TouchableOpacity>
-);
+
+      <View style={styles.productInfo}>
+        <Text style={styles.productName} numberOfLines={2}>{item.name}</Text>
+        <Text style={styles.productDescription} numberOfLines={2}>
+          {item.description}
+        </Text>
+        <Text style={styles.productUnit}>{item.unit}</Text>
+
+        <View style={styles.productFooter}>
+          <View style={styles.priceContainer}>
+            <Text style={styles.productPrice}>₹{item.price}</Text>
+            <Text style={styles.reviewsText}>{item.reviews} reviews</Text>
+          </View>
+          <TouchableOpacity
+            style={styles.addButton}
+            onPress={() => addToCart(item._id, 1)}
+          >
+            <Icon name="plus" size={14} color="#fff" />
+          </TouchableOpacity>
+        </View>
+      </View>
+    </TouchableOpacity>
+  );
 
   const renderSortOption = (label, value) => (
     <TouchableOpacity
@@ -357,7 +380,7 @@ const Search = ({ navigation, route }) => {
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar backgroundColor="#4CAF50" barStyle="light-content" />
-      
+
       {/* Fixed Header */}
       <Animated.View style={[styles.header, { opacity: headerOpacity }]}>
         <View style={styles.headerContent}>
@@ -370,9 +393,9 @@ const Search = ({ navigation, route }) => {
             onPress={() => navigation.navigate('Cart')}
           >
             <Icon name="shopping-cart" size={20} color="#fff" />
-            {getTotalCartItems() > 0 && (
+            {totalItems > 0 && (
               <View style={styles.cartBadge}>
-                <Text style={styles.cartBadgeText}>{getTotalCartItems()}</Text>
+                <Text style={styles.cartBadgeText}>{totalItems}</Text>
               </View>
             )}
           </TouchableOpacity>
@@ -450,7 +473,7 @@ const Search = ({ navigation, route }) => {
         {filteredProducts.length > 0 ? (
           <View style={styles.productsGrid}>
             {filteredProducts.map((item, index) => (
-              <View key={item.id} style={[
+              <View key={item._id} style={[
                 styles.productCardWrapper,
                 index % 2 === 0 ? styles.productCardLeft : styles.productCardRight
               ]}>
@@ -465,6 +488,7 @@ const Search = ({ navigation, route }) => {
             <Text style={styles.emptyStateText}>
               Try adjusting your search or filter criteria
             </Text>
+
             <TouchableOpacity
               style={styles.resetButton}
               onPress={() => {
@@ -683,29 +707,29 @@ const styles = StyleSheet.create({
     width: '48%',
     marginBottom: 12,
   },
-  productCard: {
-   backgroundColor: '#fff',
-    borderRadius: 16,
-    padding: 12,
-    elevation: 4,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    width: (width - 40) / 2, 
-    marginBottom: 12,
-    height: 280,
-  },
+ productCard: {
+  backgroundColor: '#fff',
+  borderRadius: 16,
+  padding: 12,
+  elevation: 4,
+  shadowColor: '#000',
+  shadowOffset: { width: 0, height: 2 },
+  shadowOpacity: 0.1,
+  shadowRadius: 8,
+  width: (width - 40) / 2,
+  marginBottom: 12,
+},
   productImageContainer: {
     position: 'relative',
     marginBottom: 12,
     alignItems: 'center',
   },
   productImage: {
-   width: '100%',
+    width: '100%',
     height: 120,
     borderRadius: 12,
     backgroundColor: '#f8f9fa',
+    resizeMode: 'contain',
   },
   ratingBadge: {
     position: 'absolute',
@@ -751,6 +775,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-end',
+    alignItems: 'center',
   },
   productPrice: {
     fontSize: 18,
@@ -761,6 +786,7 @@ const styles = StyleSheet.create({
     fontSize: 10,
     color: '#666',
     marginTop: 2,
+     flexWrap: 'wrap', 
   },
   addButton: {
     backgroundColor: '#4CAF50',

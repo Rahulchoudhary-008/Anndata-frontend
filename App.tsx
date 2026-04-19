@@ -6,7 +6,8 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
 import Icon from 'react-native-vector-icons/FontAwesome'
 import Home from "./src/screens/Home"
-import Search, { CartProvider } from "./src/screens/Search"
+import Search from "./src/screens/Search"
+import { CartProvider } from "./src/context/CartContext"
 import Cart from "./src/screens/Cart"
 import Profile from "./src/screens/Profile"
 import PersonalInfo from "./src/screens/PersonalInfo"
@@ -27,6 +28,9 @@ import SignupScreen from './src/screens/SignupScreen'
 import ProfileScreen from './src/screens/ProfileScreen'
 import CheckoutPage from './src/screens/CheckoutPage'
 import SplashScreen from './src/screens/SplashScreen'
+import ForgotPassword from './src/screens/ForgotPassword'
+import OtpScreen from './src/screens/OtpScreen'
+import ResetPassword from './src/screens/ResetPassword'
 
 const Tab = createBottomTabNavigator();
 const ProfileStack = createNativeStackNavigator();
@@ -55,7 +59,7 @@ function ProfileStackNavigator() {
       <ProfileStack.Screen name="Licenses" component={Licenses} />
       <ProfileStack.Screen name="RefundPolicy" component={RefundPolicy} />
       <ProfileStack.Screen name="DeliveryPolicy" component={DeliveryPolicy} />
-      <ProfileStack.Screen name="Profile" component={ProfileScreen} />
+      {/* <ProfileStack.Screen name="Profile" component={ProfileScreen} /> */}
     </ProfileStack.Navigator>
   )
 }
@@ -91,7 +95,7 @@ function TabNavigator() {
           borderTopWidth: 1,
           borderTopColor: '#e0e0e0'
         },
-        tabBarActiveTintColor: '#4CAF50', 
+        tabBarActiveTintColor: '#4CAF50',
         tabBarInactiveTintColor: '#6c757d'
       }}
     >
@@ -125,6 +129,13 @@ function TabNavigator() {
       <Tab.Screen
         name="Profile"
         component={ProfileStackNavigator}
+        listeners={({ navigation }) => ({
+          tabPress: e => {
+            navigation.navigate('Profile', {
+              screen: 'ProfileMain'
+            })
+          }
+        })}
         options={{
           tabBarIcon: ({ color, size }) => (
             <Icon name="user" size={20} color={color} />
@@ -138,23 +149,26 @@ function TabNavigator() {
 function MainNavigator() {
   return (
     <MainStack.Navigator
+      initialRouteName="SplashScreen"
       screenOptions={{
         headerShown: false
       }}
     >
+      <MainStack.Screen name="SplashScreen" component={SplashScreen} />
       <MainStack.Screen name="MainTabs" component={TabNavigator} />
       <MainStack.Screen name="Login" component={LoginScreen} />
       <MainStack.Screen name="Signup" component={SignupScreen} />
       <MainStack.Screen name="Checkout" component={CheckoutPage} />
-      <MainStack.Screen name="SplashScreen" component={SplashScreen} />
-
+      <MainStack.Screen name="ForgotPassword" component={ForgotPassword} />
+      <MainStack.Screen name="OtpScreen" component={OtpScreen} />
+      <MainStack.Screen name="ResetPassword" component={ResetPassword} />
     </MainStack.Navigator>
   )
 }
 
 const App = () => {
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={{ flex: 1 }}>
       <NavigationContainer>
         <CartProvider>
           <MainNavigator />

@@ -1,68 +1,52 @@
-import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import LinearGradient from 'react-native-linear-gradient';
-import Icon from 'react-native-vector-icons/MaterialIcons';
+import React, { useEffect, useState } from 'react'
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import LinearGradient from 'react-native-linear-gradient'
+import Icon from 'react-native-vector-icons/MaterialIcons'
+import { getOrders } from './Utils/order'
 
 const OrderHistory = ({ navigation }) => {
-  const orders = [
-    {
-      id: 'ORD-001',
-      date: '2024-01-15',
-      items: 3,
-      total: 45.99,
-      status: 'Delivered'
-    },
-    {
-      id: 'ORD-002',
-      date: '2024-01-12',
-      items: 2,
-      total: 29.99,
-      status: 'Delivered'
-    },
-    {
-      id: 'ORD-003',
-      date: '2024-01-08',
-      items: 5,
-      total: 89.99,
-      status: 'Delivered'
-    }
-  ];
+  const [orders, setOrders] = useState([])
+  const [loading, setLoading] = useState(true)
 
-  const getStatusColor = (status) => {
+  useEffect(() => {
+    fetchOrders()
+  }, [])
+
+  const fetchOrders = async () => {
+    try {
+      const res = await getOrders()
+      setOrders(res.data)
+    } catch (err) {
+      console.log(err)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const getStatusColor = status => {
     switch (status) {
-      case 'Delivered': return '#28a745';
-      case 'Processing': return '#ffc107';
-      case 'Cancelled': return '#dc3545';
-      default: return '#6c757d';
+      case 'Delivered': return '#28a745'
+      case 'Processing': return '#ffc107'
+      case 'Cancelled': return '#dc3545'
+      default: return '#6c757d'
     }
-  };
+  }
 
-  const OrderCard = ({ order }) => (
-    <TouchableOpacity style={styles.orderCard}>
-      <View style={styles.orderHeader}>
-        <Text style={styles.orderId}>{order.id}</Text>
-        <Text style={styles.orderDate}>{order.date}</Text>
+  if (loading) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center' }}>
+        <ActivityIndicator size="large" color="#4CAF50" />
       </View>
-      <View style={styles.orderDetails}>
-        <Text style={styles.orderItems}>{order.items} items</Text>
-        <Text style={styles.orderTotal}>${order.total}</Text>
-      </View>
-      <View style={styles.orderFooter}>
-        <View style={[styles.statusBadge, { backgroundColor: getStatusColor(order.status) }]}>
-          <Text style={styles.statusText}>{order.status}</Text>
-        </View>
-        <Icon name="chevron-right" size={20} color="#6c757d" />
-      </View>
-    </TouchableOpacity>
-  );
+    )
+  }
 
   return (
     <View style={styles.container}>
       <LinearGradient colors={['#4CAF50', '#4CAF50']} style={styles.header}>
-        <SafeAreaView style={styles.safeArea}>
+        <SafeAreaView>
           <View style={styles.headerContent}>
-            <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+            <TouchableOpacity onPress={() => navigation.goBack()}>
               <Icon name="arrow-back" size={24} color="#fff" />
             </TouchableOpacity>
             <Text style={styles.title}>Order History</Text>
@@ -71,16 +55,46 @@ const OrderHistory = ({ navigation }) => {
         </SafeAreaView>
       </LinearGradient>
 
-      <ScrollView style={styles.main}>
+      <ScrollView>
         <View style={styles.content}>
+          {orders.length === 0 && (
+            <Text style={{ textAlign: 'center', marginTop: 40 }}>
+              No orders found
+            </Text>
+          )}
+
           {orders.map(order => (
-            <OrderCard key={order.id} order={order} />
+            <TouchableOpacity key={order._id} style={styles.orderCard}>
+              <View style={styles.orderHeader}>
+                <Text style={styles.orderId}>#{order._id.slice(-6)}</Text>
+                <Text style={styles.orderDate}>
+                  {new Date(order.createdAt).toDateString()}
+                </Text>
+              </View>
+
+              <View style={styles.orderDetails}>
+                <Text style={styles.orderItems}>
+                  {order.items.length} items
+                </Text>
+                <Text style={styles.orderTotal}>₹{order.total}</Text>
+              </View>
+
+              <View style={styles.orderFooter}>
+                <View style={[
+                  styles.statusBadge,
+                  { backgroundColor: getStatusColor(order.status) }
+                ]}>
+                  <Text style={styles.statusText}>{order.status}</Text>
+                </View>
+                <Icon name="chevron-right" size={20} color="#6c757d" />
+              </View>
+            </TouchableOpacity>
           ))}
         </View>
       </ScrollView>
     </View>
-  );
-};
+  )
+}
 
 const styles = StyleSheet.create({
   container: {

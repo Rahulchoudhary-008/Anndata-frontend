@@ -3,14 +3,56 @@ import { View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity, Alert 
 import { SafeAreaView } from 'react-native-safe-area-context';
 import LinearGradient from 'react-native-linear-gradient';
 import Icon from 'react-native-vector-icons/MaterialIcons';
+import AsyncStorage from '@react-native-async-storage/async-storage'
+import { useEffect } from 'react'
+
+// ✅ Memoized reusable input field
+const InputField = React.memo(({ label, value, onChangeText, editable, keyboardType = 'default', placeholder }) => (
+  <View style={styles.inputGroup}>
+    <Text style={styles.label}>{label}</Text>
+    <TextInput
+      style={[
+        styles.input,
+        editable && styles.inputEditable,
+        !editable && styles.inputReadOnly
+      ]}
+      value={value}
+      onChangeText={onChangeText}
+      editable={editable}
+      keyboardType={keyboardType}
+      placeholder={placeholder}
+      placeholderTextColor="#999"
+    />
+  </View>
+));
+
 
 const PersonalInfo = ({ navigation }) => {
+  useEffect(() => {
+  const loadUser = async () => {
+    const storedUser = await AsyncStorage.getItem('user')
+
+    if (storedUser) {
+      const parsedUser = JSON.parse(storedUser)
+
+      setUser({
+        name: parsedUser.name || '',
+        email: parsedUser.email || '',
+        phone: parsedUser.phone || '',
+        dateOfBirth: parsedUser.dateOfBirth || '',
+        gender: parsedUser.gender || ''
+      })
+    }
+  }
+
+  loadUser()
+}, [])
   const [user, setUser] = useState({
-    name: "John Doe",
-    email: "john.doe@example.com",
-    phone: "+91 98765 43210",
-    dateOfBirth: "1990-01-15",
-    gender: "Male"
+    name: "",
+    email: "",
+    phone: "",
+    dateOfBirth: "",
+    gender: ""
   });
 
   const [isEditing, setIsEditing] = useState(false);
@@ -27,60 +69,19 @@ const PersonalInfo = ({ navigation }) => {
   };
 
   const handleSave = () => {
-    // Validate fields
-    if (!user.name.trim()) {
-      Alert.alert('Error', 'Please enter your full name');
-      return;
-    }
+    if (!user.name.trim()) return Alert.alert('Error', 'Please enter your full name');
+    if (!user.email.trim()) return Alert.alert('Error', 'Please enter your email address');
+    if (!user.phone.trim()) return Alert.alert('Error', 'Please enter your phone number');
 
-    if (!user.email.trim()) {
-      Alert.alert('Error', 'Please enter your email address');
-      return;
-    }
-
-    if (!user.phone.trim()) {
-      Alert.alert('Error', 'Please enter your phone number');
-      return;
-    }
-
-    // Email validation
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(user.email)) {
-      Alert.alert('Error', 'Please enter a valid email address');
-      return;
-    }
+    if (!emailRegex.test(user.email)) return Alert.alert('Error', 'Please enter a valid email address');
 
-    // Phone validation (basic)
-    if (user.phone.length < 10) {
-      Alert.alert('Error', 'Please enter a valid phone number');
-      return;
-    }
+    if (user.phone.length < 10) return Alert.alert('Error', 'Please enter a valid phone number');
 
-    // Save logic here - you can add API call or storage save
     console.log('Saving user data:', user);
-    
     setIsEditing(false);
     Alert.alert('Success', 'Your information has been updated successfully!');
   };
-
-  const InputField = ({ label, value, onChangeText, editable, keyboardType = 'default', placeholder }) => (
-    <View style={styles.inputGroup}>
-      <Text style={styles.label}>{label}</Text>
-      <TextInput
-        style={[
-          styles.input,
-          editable && styles.inputEditable,
-          !editable && styles.inputReadOnly
-        ]}
-        value={value}
-        onChangeText={onChangeText}
-        editable={editable}
-        keyboardType={keyboardType}
-        placeholder={placeholder}
-        placeholderTextColor="#999"
-      />
-    </View>
-  );
 
   return (
     <View style={styles.container}>
@@ -103,7 +104,7 @@ const PersonalInfo = ({ navigation }) => {
           <InputField
             label="Full Name"
             value={user.name}
-            onChangeText={(text) => setUser({...user, name: text})}
+            onChangeText={(text) => setUser({ ...user, name: text })}
             editable={isEditing}
             placeholder="Enter your full name"
           />
@@ -111,7 +112,7 @@ const PersonalInfo = ({ navigation }) => {
           <InputField
             label="Email Address"
             value={user.email}
-            onChangeText={(text) => setUser({...user, email: text})}
+            onChangeText={(text) => setUser({ ...user, email: text })}
             editable={isEditing}
             keyboardType="email-address"
             placeholder="Enter your email address"
@@ -120,7 +121,7 @@ const PersonalInfo = ({ navigation }) => {
           <InputField
             label="Phone Number"
             value={user.phone}
-            onChangeText={(text) => setUser({...user, phone: text})}
+            onChangeText={(text) => setUser({ ...user, phone: text })}
             editable={isEditing}
             keyboardType="phone-pad"
             placeholder="Enter your phone number"
@@ -129,7 +130,7 @@ const PersonalInfo = ({ navigation }) => {
           <InputField
             label="Date of Birth"
             value={user.dateOfBirth}
-            onChangeText={(text) => setUser({...user, dateOfBirth: text})}
+            onChangeText={(text) => setUser({ ...user, dateOfBirth: text })}
             editable={isEditing}
             placeholder="YYYY-MM-DD"
           />
@@ -145,12 +146,14 @@ const PersonalInfo = ({ navigation }) => {
                       styles.genderOption,
                       user.gender === gender && styles.genderOptionSelected
                     ]}
-                    onPress={() => setUser({...user, gender})}
+                    onPress={() => setUser({ ...user, gender })}
                   >
-                    <Text style={[
-                      styles.genderText,
-                      user.gender === gender && styles.genderTextSelected
-                    ]}>
+                    <Text
+                      style={[
+                        styles.genderText,
+                        user.gender === gender && styles.genderTextSelected
+                      ]}
+                    >
                       {gender}
                     </Text>
                   </TouchableOpacity>
@@ -167,32 +170,22 @@ const PersonalInfo = ({ navigation }) => {
 
           {isEditing ? (
             <View style={styles.buttonGroup}>
-              <TouchableOpacity 
-                style={styles.cancelButton} 
-                onPress={handleCancel}
-              >
+              <TouchableOpacity style={styles.cancelButton} onPress={handleCancel}>
                 <Icon name="close" size={20} color="#fff" />
                 <Text style={styles.cancelButtonText}>Cancel</Text>
               </TouchableOpacity>
-              <TouchableOpacity 
-                style={styles.saveButton} 
-                onPress={handleSave}
-              >
+              <TouchableOpacity style={styles.saveButton} onPress={handleSave}>
                 <Icon name="check" size={20} color="#fff" />
                 <Text style={styles.saveButtonText}>Save Changes</Text>
               </TouchableOpacity>
             </View>
           ) : (
-            <TouchableOpacity 
-              style={styles.editButton} 
-              onPress={handleEdit}
-            >
-              <Icon name="edit" size={20} color="#4CAF50" />
+            <TouchableOpacity style={styles.editButton} onPress={handleEdit}>
+              <Icon name="edit" size={20} color="#fff" />
               <Text style={styles.editButtonText}>Edit Information</Text>
             </TouchableOpacity>
           )}
 
-          {/* Help Text */}
           {isEditing && (
             <View style={styles.helpContainer}>
               <Icon name="info" size={16} color="#6c757d" />
@@ -206,6 +199,8 @@ const PersonalInfo = ({ navigation }) => {
     </View>
   );
 };
+
+export default React.memo(PersonalInfo);
 
 const styles = StyleSheet.create({
   container: {
@@ -270,49 +265,53 @@ const styles = StyleSheet.create({
     borderColor: '#e9ecef',
     backgroundColor: '#f8f9fa',
     color: '#6c757d',
-  },
-  genderContainer: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  genderOption: {
-    flex: 1,
     padding: 16,
     borderRadius: 12,
-    backgroundColor: '#f8f9fa',
-    borderWidth: 2,
-    borderColor: 'transparent',
-    alignItems: 'center',
   },
+  genderContainer: {
+  flexDirection: 'row',
+  justifyContent: 'space-between',
+},
+  genderOption: {
+  flex: 1,
+  paddingVertical: 14,
+  marginHorizontal: 4,  
+  borderRadius: 12,
+  backgroundColor: '#f8f9fa',
+  borderWidth: 2,
+  borderColor: 'transparent',
+  alignItems: 'center',
+},
   genderOptionSelected: {
-    backgroundColor: '#e3f2fd',
+    backgroundColor: '#4CAF50',
     borderColor: '#4CAF50',
   },
   genderText: {
     fontSize: 14,
     fontWeight: '600',
     color: '#6c757d',
+    flexWrap: 'wrap',
   },
   genderTextSelected: {
-    color: '#fffff',
+    color: '#ffffff',
   },
   buttonGroup: {
     flexDirection: 'row',
-    gap: 12,
+   justifyContent: 'space-between',
     marginTop: 20,
   },
   editButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#e3f2fd',
+    backgroundColor: '#4CAF50',
     padding: 16,
     borderRadius: 12,
     gap: 8,
     marginTop: 20,
   },
   editButtonText: {
-    color: '#3D68BE',
+    color: '#fff',
     fontSize: 16,
     fontWeight: '600',
   },
@@ -324,7 +323,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#4CAF50',
     padding: 16,
     borderRadius: 12,
-    gap: 8,
+    marginLeft: 6,
     shadowColor: '#4CAF50',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
@@ -335,6 +334,7 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 16,
     fontWeight: '600',
+    flexShrink: 1, 
   },
   cancelButton: {
     flex: 1,
@@ -344,12 +344,13 @@ const styles = StyleSheet.create({
     backgroundColor: '#6c757d',
     padding: 16,
     borderRadius: 12,
-    gap: 8,
+    marginRight: 6,
   },
   cancelButtonText: {
     color: '#fff',
     fontSize: 16,
     fontWeight: '600',
+    flexShrink: 1,
   },
   helpContainer: {
     flexDirection: 'row',
@@ -367,5 +368,3 @@ const styles = StyleSheet.create({
     lineHeight: 16,
   },
 });
-
-export default PersonalInfo;

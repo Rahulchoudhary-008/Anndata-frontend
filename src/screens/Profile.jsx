@@ -3,15 +3,23 @@ import React from 'react'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import LinearGradient from 'react-native-linear-gradient'
 import Icon from 'react-native-vector-icons/MaterialIcons'
+import AsyncStorage from '@react-native-async-storage/async-storage'
+import { useEffect, useState } from 'react'
 
 const Profile = ({ navigation }) => {
-  const user = {
-    name: "John Doe",
-    email: "john.doe@example.com",
-    phone: "+91 98765 43210",
-    joinDate: "January 2024",
-    loyaltyPoints: 1250
-  }
+  const [user, setUser] = useState(null)
+
+  useEffect(() => {
+    const loadUser = async () => {
+      const storedUser = await AsyncStorage.getItem('user')
+
+      if (storedUser) {
+        setUser(JSON.parse(storedUser))
+      }
+    }
+
+    loadUser()
+  }, [])
 
   const menuItems = [
     {
@@ -65,7 +73,7 @@ const Profile = ({ navigation }) => {
   ]
 
   const MenuItem = ({ item, isLast }) => (
-    <TouchableOpacity 
+    <TouchableOpacity
       style={[styles.menuItem, isLast && styles.lastMenuItem]}
       onPress={() => navigation.navigate(item.screen)}
     >
@@ -94,7 +102,7 @@ const Profile = ({ navigation }) => {
     navigation.replace('Login')
   }
 
-  
+
 
   return (
     <View style={styles.container}>
@@ -112,7 +120,7 @@ const Profile = ({ navigation }) => {
       </LinearGradient>
 
       <ScrollView style={styles.main} showsVerticalScrollIndicator={false}>
-        
+
         {/* Profile Card */}
         <View style={styles.profileCard}>
           <View style={styles.avatarContainer}>
@@ -121,14 +129,14 @@ const Profile = ({ navigation }) => {
               style={styles.avatar}
             >
               <Text style={styles.avatarText}>
-                {user.name.split(' ').map(n => n[0]).join('')}
+                {user?.name?.split(' ').map(n => n[0]).join('')}
               </Text>
             </LinearGradient>
           </View>
           <View style={styles.profileInfo}>
-            <Text style={styles.userName}>{user.name}</Text>
-            <Text style={styles.userEmail}>{user.email}</Text>
-            <Text style={styles.userPhone}>{user.phone}</Text>
+            <Text style={styles.userName}>{user?.name}</Text>
+            <Text style={styles.userEmail}>{user?.email}</Text>
+            <Text style={styles.userPhone}>{user?.phone}</Text>
           </View>
           <TouchableOpacity style={styles.editButton} onPress={handleEditProfile}>
             <Icon name="edit" size={18} color="#4CAF50" />
@@ -143,11 +151,11 @@ const Profile = ({ navigation }) => {
             <Text style={styles.loyaltyTitle}>Loyalty Points</Text>
           </View>
           <View style={styles.pointsContainer}>
-            <Text style={styles.pointsCount}>{user.loyaltyPoints}</Text>
+            <Text style={styles.pointsCount}>{user?.loyaltyPoints}</Text>
             <Text style={styles.pointsLabel}>Points</Text>
           </View>
           <Text style={styles.loyaltyText}>
-            You've earned {user.loyaltyPoints} points since {user.joinDate}
+            You've earned {user?.loyaltyPoints} points since {user?.joinDate}
           </Text>
           <TouchableOpacity style={styles.rewardsButton} onPress={handleViewRewards}>
             <Text style={styles.rewardsButtonText}>View Rewards</Text>
@@ -177,9 +185,9 @@ const Profile = ({ navigation }) => {
           <Text style={styles.menuSectionTitle}>Account Settings</Text>
           <View style={styles.menuList}>
             {menuItems.map((item, index) => (
-              <MenuItem 
-                key={index} 
-                item={item} 
+              <MenuItem
+                key={index}
+                item={item}
                 isLast={index === menuItems.length - 1}
               />
             ))}
@@ -230,7 +238,7 @@ const styles = StyleSheet.create({
   },
   profileCard: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     backgroundColor: '#fff',
     margin: 20,
     padding: 20,
@@ -263,30 +271,34 @@ const styles = StyleSheet.create({
   },
   profileInfo: {
     flex: 1,
+    paddingRight: 10,
   },
   userName: {
     fontSize: 20,
     fontWeight: '700',
     color: '#2c3e50',
     marginBottom: 2,
+    flexWrap: 'wrap',
   },
   userEmail: {
     fontSize: 14,
     color: '#6c757d',
     marginBottom: 2,
+    flexWrap: 'wrap',
   },
   userPhone: {
     fontSize: 14,
     color: '#6c757d',
+    flexWrap: 'wrap',
   },
   editButton: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#e3f2fd',
-    paddingHorizontal: 12,
+    paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 15,
-    gap: 4,
+    marginLeft: 6,
   },
   editButtonText: {
     color: '#569a58ff',
@@ -340,6 +352,7 @@ const styles = StyleSheet.create({
     color: '#6c757d',
     textAlign: 'center',
     marginBottom: 15,
+    flexWrap: 'wrap',
   },
   rewardsButton: {
     backgroundColor: '#e3f2fd',
@@ -447,6 +460,7 @@ const styles = StyleSheet.create({
   menuDescription: {
     fontSize: 12,
     color: '#6c757d',
+    flexWrap: 'wrap',
   },
   logoutButton: {
     flexDirection: 'row',

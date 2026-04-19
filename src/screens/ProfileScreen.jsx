@@ -1,18 +1,26 @@
 // ProfileScreen.js
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, Alert, Switch } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import LinearGradient from 'react-native-linear-gradient';
 import Icon from 'react-native-vector-icons/MaterialIcons';
+import AsyncStorage from '@react-native-async-storage/async-storage'
 
 const ProfileScreen = ({ navigation }) => {
-  const [user, setUser] = useState({
-    name: 'John Doe',
-    email: 'john.doe@example.com',
-    phone: '+91 9876543210',
-    membership: 'Gold Member',
-    joinDate: 'January 2024',
-  });
+
+  const [user, setUser] = useState(null)
+
+  useEffect(() => {
+    const loadUser = async () => {
+      const storedUser = await AsyncStorage.getItem('user')
+
+      if (storedUser) {
+        setUser(JSON.parse(storedUser))
+      }
+    }
+
+    loadUser()
+  }, [])
 
   const [notifications, setNotifications] = useState(true);
   const [newsletter, setNewsletter] = useState(false);
@@ -46,7 +54,8 @@ const ProfileScreen = ({ navigation }) => {
         }
       ]
     );
-  };
+  }; 
+
 
   const MenuItem = ({ icon, title, screen, onPress }) => (
     <TouchableOpacity style={styles.menuItem} onPress={onPress}>

@@ -1,39 +1,108 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, TextInput, TouchableOpacity, Alert, ScrollView, Image } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TextInput,
+  TouchableOpacity,
+  Alert,
+  ScrollView,
+  Image
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import LinearGradient from 'react-native-linear-gradient';
 import Icon from 'react-native-vector-icons/MaterialIcons';
-
+import { GoogleSignin } from '@react-native-google-signin/google-signin';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { loginApi } from './Utils/auth';
 
 const LoginScreen = ({ navigation }) => {
   const [loginData, setLoginData] = useState({
     email: '',
     password: '',
   });
+
   const [showPassword, setShowPassword] = useState(false);
 
-  const handleLogin = () => {
-    const { email, password } = loginData;
+  // 🔥 Google config
+  useEffect(() => {
+    GoogleSignin.configure({
+      webClientId: '388196631924-ipuvk0p16talts1fa32tums6lbloe2p7.apps.googleusercontent.com'
+    });
+  }, []);
 
-    if (!email || !password) {
-      Alert.alert('Error', 'Please fill in all fields');
-      return;
+  // 🔥 Email login
+  const handleLogin = async () => {
+    if (!loginData.email || !loginData.password) {
+      Alert.alert('Error', 'Please fill all fields')
+      return
     }
 
-    if (!email.includes('@')) {
-      Alert.alert('Error', 'Please enter a valid email address');
-      return;
-    }
+    try {
+      const res = await loginApi(loginData)
 
-    Alert.alert('Success', 'Login successful!', [
-      {
-        text: 'OK',
-        onPress: () => {
-          navigation.goBack();
-        }
+      console.log('LOGIN RESPONSE:', res.data)
+
+      if (!res.data.token) {
+        Alert.alert('Error', 'Token not received')
+        return
       }
-    ]);
-  };
+
+      // 🔥 SAVE CORRECT TOKEN
+      await AsyncStorage.setItem('token', res.data.token)
+      await AsyncStorage.setItem('user', JSON.stringify(res.data.user))
+
+      const savedToken = await AsyncStorage.getItem('token')
+      console.log('STORED TOKEN:', savedToken)
+
+      navigation.reset({
+        index: 0,
+        routes: [{ name: 'MainTabs' }]
+      })
+
+    } catch (err) {
+      const message =
+        err?.response?.data?.message ||
+        err?.message ||
+        'Login failed'
+
+      Alert.alert('Login Failed', message)
+    }
+  }
+
+  // 🔥 Google login
+  const handleGoogleLogin = async () => {
+  try {
+    await GoogleSignin.hasPlayServices();
+    const userInfo = await GoogleSignin.signIn();
+
+    console.log("FULL USER INFO:", userInfo);
+
+    const googleUser = userInfo.data.user;
+    const idToken = userInfo.data.idToken;
+
+    console.log("GOOGLE USER:", googleUser);
+    console.log("ID TOKEN:", idToken);
+
+    // 🔥 backend call
+    const res = await loginApi({
+      email: googleUser.email,
+      password: 'google_login'
+    });
+
+    await AsyncStorage.setItem('token', res.data.token);
+    await AsyncStorage.setItem('user', JSON.stringify(res.data.user));
+
+    navigation.reset({
+      index: 0,
+      routes: [{ name: 'MainTabs' }]
+    });
+
+  } catch (error) {
+    console.log("FULL GOOGLE ERROR:", error);
+    Alert.alert('Error', 'Google login failed');
+  }
+};
 
   return (
     <View style={styles.container}>
@@ -53,6 +122,8 @@ const LoginScreen = ({ navigation }) => {
       </LinearGradient>
 
       <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
+
+        {/* 🔥 Logo */}
         <View style={styles.logoContainer}>
           <Image
             source={require('../../ProjectFolder/assets/logo.png')}
@@ -64,6 +135,8 @@ const LoginScreen = ({ navigation }) => {
         </View>
 
         <View style={styles.form}>
+
+          {/* 🔥 Email */}
           <View style={styles.inputContainer}>
             <Icon name="email" size={20} color="#6c757d" style={styles.inputIcon} />
             <TextInput
@@ -71,11 +144,13 @@ const LoginScreen = ({ navigation }) => {
               placeholder="Email Address"
               placeholderTextColor="#6c757d"
               keyboardType="email-address"
+              autoCapitalize="none"
               value={loginData.email}
               onChangeText={(text) => setLoginData({ ...loginData, email: text })}
             />
           </View>
 
+          {/* 🔥 Password */}
           <View style={styles.inputContainer}>
             <Icon name="lock" size={20} color="#6c757d" style={styles.inputIcon} />
             <TextInput
@@ -87,16 +162,23 @@ const LoginScreen = ({ navigation }) => {
               onChangeText={(text) => setLoginData({ ...loginData, password: text })}
             />
             <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
-              <Icon name={showPassword ? "visibility" : "visibility-off"} size={20} color="#6c757d" />
+              <Icon
+                name={showPassword ? "visibility" : "visibility-off"}
+                size={20}
+                color="#6c757d"
+              />
             </TouchableOpacity>
           </View>
 
-          <TouchableOpacity style={styles.forgotPassword}>
-            <TouchableOpacity onPress={() => navigation.navigate('SplashScreen')}>
+          {/* 🔥 Forgot Password */}
+          <TouchableOpacity
+            style={styles.forgotPassword}
+            onPress={() => navigation.navigate('ForgotPassword')}
+          >
             <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
-            </TouchableOpacity>
           </TouchableOpacity>
 
+          {/* 🔥 Login Button */}
           <TouchableOpacity style={styles.loginButton} onPress={handleLogin}>
             <LinearGradient
               colors={['#4CAF50', '#4CAF50']}
@@ -106,12 +188,19 @@ const LoginScreen = ({ navigation }) => {
             </LinearGradient>
           </TouchableOpacity>
 
+          {/* 🔥 Divider */}
           <View style={styles.divider}>
             <View style={styles.dividerLine} />
             <Text style={styles.dividerText}>OR</Text>
             <View style={styles.dividerLine} />
           </View>
 
+          {/* 🔥 Google Login */}
+          <TouchableOpacity style={styles.googleButton} onPress={handleGoogleLogin}>
+            <Text style={styles.googleText}>Continue with Google</Text>
+          </TouchableOpacity>
+
+          {/* 🔥 Signup */}
           <TouchableOpacity
             style={styles.signupButton}
             onPress={() => navigation.navigate('Signup')}
@@ -120,11 +209,13 @@ const LoginScreen = ({ navigation }) => {
               Don't have an account? <Text style={styles.signupLink}>Sign Up</Text>
             </Text>
           </TouchableOpacity>
+
         </View>
       </ScrollView>
     </View>
   );
 };
+
 
 const styles = StyleSheet.create({
   container: {
@@ -249,6 +340,26 @@ const styles = StyleSheet.create({
   signupLink: {
     color: '#4CAF50',
     fontWeight: '700',
+  },
+  googleButton: {
+    backgroundColor: '#fff',
+    borderRadius: 10,
+    padding: 15,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#ddd',
+    marginTop: 10,
+  },
+
+  googleContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+
+  googleText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#333',
   },
 });
 

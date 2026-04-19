@@ -11,7 +11,7 @@ const Licenses = ({ navigation }) => {
 
   return (
     <View style={styles.container}>
-      <LinearGradient colors={['#3D68BE', '#0C2340']} style={styles.header}>
+      <LinearGradient colors={['#4CAF50', '#4CAF50']} style={styles.header}>
         <SafeAreaView style={styles.safeArea}>
           <View style={styles.headerContent}>
             <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
@@ -231,7 +231,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     marginBottom: 12,
     borderLeftWidth: 4,
-    borderLeftColor: '#3D68BE',
+    borderLeftColor: '#4CAF50',
   },
   licenseTitle: {
     fontSize: 16,
@@ -247,13 +247,13 @@ const styles = StyleSheet.create({
   },
   licenseType: {
     fontSize: 12,
-    color: '#3D68BE',
+    color: '#4CAF50',
     fontWeight: '600',
     marginBottom: 8,
   },
   licenseLink: {
     fontSize: 14,
-    color: '#3D68BE',
+    color: '#4CAF50',
     fontWeight: '600',
   },
   partnerCard: {
