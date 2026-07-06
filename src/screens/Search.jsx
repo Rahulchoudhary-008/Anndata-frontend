@@ -1,841 +1,478 @@
-import React, { useState, useEffect, useContext } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
-  View,
-  Text,
-  TextInput,
-  FlatList,
-  TouchableOpacity,
-  Image,
-  StyleSheet,
-  SafeAreaView,
-  ScrollView,
-  Dimensions,
-  Animated,
-  StatusBar
+  View, Text, TextInput, FlatList, TouchableOpacity, Image,
+  StyleSheet, StatusBar, Dimensions, ScrollView, ActivityIndicator, Animated
 } from 'react-native';
-import Icon from 'react-native-vector-icons/FontAwesome';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import LinearGradient from 'react-native-linear-gradient';
+import Icon from 'react-native-vector-icons/MaterialIcons';
 import { useCart } from '../context/CartContext';
-import api from '../screens/Utils/api'
+import api from './Utils/api';
+import { getImageUrl } from './Utils/imageUrl';
+import { DAIRY_IMGS, getCategoryImg, getCategoryColor } from './Utils/dairyImages';
 
-const { width, height } = Dimensions.get('window');
+const { width } = Dimensions.get('window');
+const CARD_W = (width - 48) / 2;
 
-// Create a Cart Context
-// const CartContext = React.createContext();
+const CATEGORIES = [
+  { name: 'All',    img: null },
+  { name: 'Milk',   img: DAIRY_IMGS.milk },
+  { name: 'Curd',   img: DAIRY_IMGS.curd },
+  { name: 'Paneer', img: DAIRY_IMGS.paneer },
+  { name: 'Ghee',   img: DAIRY_IMGS.ghee },
+  { name: 'Butter', img: DAIRY_IMGS.butter },
+  { name: 'Cheese', img: DAIRY_IMGS.cheese },
+  { name: 'Cream',  img: DAIRY_IMGS.cream },
+];
 
-// export const CartProvider = ({ children }) => {
-//   const [cartItems, setCartItems] = useState([]);
+const SORT_OPTIONS = [
+  { label: 'Default',           value: 'default' },
+  { label: 'Price: Low → High', value: 'price-asc' },
+  { label: 'Price: High → Low', value: 'price-desc' },
+  { label: 'Name A–Z',          value: 'name' },
+];
 
-//   const addToCart = (product) => {
-//     setCartItems(prevItems => {
-//       const existingItem = prevItems.find(item => item.id === product.id);
-//       if (existingItem) {
-//         return prevItems.map(item =>
-//           item.id === product.id
-//             ? { ...item, quantity: item.quantity + 1 }
-//             : item
-//         );
-//       } else {
-//         return [...prevItems, { ...product, quantity: 1 }];
-//       }
-//     });
-//   };
+const ProductCard = ({ item, cartQty, addToCart, decreaseQty, navigation }) => {
+  const qty = cartQty(item._id);
+  const [imgErr, setImgErr] = useState(false);
+  const discount = item.mrp && item.mrp > item.price
+    ? Math.round(((item.mrp - item.price) / item.mrp) * 100) : 0;
+  const fallbackImg = getCategoryImg(item.category);
 
-//   const updateCartItem = (productId, quantity) => {
-//     if (quantity <= 0) {
-//       setCartItems(prevItems => prevItems.filter(item => item.id !== productId));
-//     } else {
-//       setCartItems(prevItems =>
-//         prevItems.map(item =>
-//           item.id === productId ? { ...item, quantity } : item
-//         )
-//       );
-//     }
-//   };
+  return (
+    <View style={styles.card}>
+      {discount > 0 && (
+        <View style={styles.discountBadge}>
+          <Text style={styles.discountText}>{discount}% OFF</Text>
+        </View>
+      )}
+      {/* Only image+name area navigates to ProductDetail */}
+      <TouchableOpacity activeOpacity={0.9} onPress={() => navigation.navigate('ProductDetail', { product: item })}>
+        <View style={styles.imgBox}>
+          {item.image && !imgErr
+            ? <Image source={{ uri: getImageUrl(item.image) }} style={styles.img} resizeMode="cover" onError={() => setImgErr(true)} />
+            : <Image source={fallbackImg} style={styles.img} resizeMode="cover" />
+          }
+        </View>
+        <View style={{ padding: 10, paddingBottom: 4 }}>
+          <Text style={styles.cardCat}>{item.category || 'Dairy'}</Text>
+          <Text style={styles.cardName} numberOfLines={2}>{item.name}</Text>
+          <Text style={styles.cardUnit}>{item.unit}</Text>
+        </View>
+      </TouchableOpacity>
+      {/* Footer with price + cart buttons — NOT wrapped in navigation touchable */}
+      <View style={[styles.cardBody, { paddingTop: 4 }]}>
+        <View style={styles.cardFooter}>
+          <View>
+            <Text style={styles.cardPrice}>₹{item.price}</Text>
+            {item.mrp > item.price && <Text style={styles.cardMrp}>₹{item.mrp}</Text>}
+          </View>
+          {qty === 0 ? (
+            <TouchableOpacity
+              style={styles.addBtn}
+              onPress={() => addToCart(item._id).catch(() => navigation.navigate('Login'))}
+            >
+              <Icon name="add" size={16} color="#4CAF50" />
+              <Text style={styles.addBtnText}>ADD</Text>
+            </TouchableOpacity>
+          ) : (
+            <View style={styles.qtyRow}>
+              <TouchableOpacity style={styles.qtyBtn} onPress={() => decreaseQty(item._id)}>
+                <Text style={styles.qtyBtnTxt}>-</Text>
+              </TouchableOpacity>
+              <Text style={styles.qtyNum}>{qty}</Text>
+              <TouchableOpacity style={styles.qtyBtn} onPress={() => addToCart(item._id).catch(() => {})}>
+                <Text style={styles.qtyBtnTxt}>+</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+        </View>
+      </View>
+    </View>
+  );
+};
 
-//   const removeFromCart = (productId) => {
-//     setCartItems(prevItems => prevItems.filter(item => item.id !== productId));
-//   };
-
-//   const getTotalCartItems = () => {
-//     return cartItems.reduce((total, item) => total + item.quantity, 0);
-//   };
-
-//   const getTotalPrice = () => {
-//     return cartItems.reduce((total, item) => total + (item.price * item.quantity), 0);
-//   };
-
-//   const clearCart = () => {
-//     setCartItems([]);
-//   };
-
-//   return (
-//     <CartContext.Provider value={{
-//       cartItems,
-//       addToCart,
-//       updateCartItem,
-//       removeFromCart,
-//       getTotalCartItems,
-//       getTotalPrice,
-//       clearCart
-//     }}>
-//       {children}
-//     </CartContext.Provider>
-//   );
-// };
-
-// export const useCart = () => {
-//   const context = useContext(CartContext);
-//   if (!context) {
-//     throw new Error('useCart must be used within a CartProvider');
-//   }
-//   return context;
-// };
+const HISTORY_KEY = 'search_history';
 
 const Search = ({ navigation, route }) => {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [products, setProducts] = useState([]);
-  const [filteredProducts, setFilteredProducts] = useState([]);
-  const [activeCategory, setActiveCategory] = useState('All');
-  const [sortBy, setSortBy] = useState('name');
-  const { addToCart, totalItems } = useCart();
-  const scrollY = new Animated.Value(0);
-
-  // Categories with proper alignment
-  const categories = [
-    { id: 'all', name: 'All', icon: 'th-large' },
-    { id: 'milk', name: 'Milk', icon: 'tint' },
-    { id: 'curd', name: 'Curd', icon: 'spoon' },
-    { id: 'paneer', name: 'Paneer', icon: 'cube' },
-    { id: 'ghee', name: 'Ghee', icon: 'fire' },
-    { id: 'butter', name: 'Butter', icon: 'circle' },
-    { id: 'cheese', name: 'Cheese', icon: 'th-large' },
-    { id: 'cream', name: 'Cream', icon: 'cloud' }
-  ];
-
-  // Sample dairy products data
-  // useEffect(() => {
-  //   const sampleProducts = [
-  //     {
-  //       id: '1',
-  //       name: 'Fresh Cow Milk',
-  //       description: 'Pure farm fresh cow milk, 100% natural with no preservatives',
-  //       price: 60,
-  //       image: 'https://via.placeholder.com/200x200/4CAF50/white?text=Cow+Milk',
-  //       category: 'milk',
-  //       unit: '1 Liter Pack',
-  //       rating: 4.8,
-  //       reviews: 124
-  //     },
-  //     {
-  //       id: '2',
-  //       name: 'Buffalo Milk',
-  //       description: 'Rich and creamy buffalo milk with high fat content',
-  //       price: 70,
-  //       image: 'https://via.placeholder.com/200x200/4CAF50/white?text=Buffalo+Milk',
-  //       category: 'milk',
-  //       unit: '1 Liter Pack',
-  //       rating: 4.6,
-  //       reviews: 89
-  //     },
-  //     {
-  //       id: '3',
-  //       name: 'Fresh Curd',
-  //       description: 'Homemade fresh curd made from pure milk ',
-  //       price: 40,
-  //       image: 'https://via.placeholder.com/200x200/FF9800/white?text=Fresh+Curd',
-  //       category: 'curd',
-  //       unit: '500g Box',
-  //       rating: 4.7,
-  //       reviews: 156
-  //     },
-  //     {
-  //       id: '4',
-  //       name: 'Premium Paneer',
-  //       description: 'Fresh homemade paneer with soft texture',
-  //       price: 200,
-  //       image: 'https://via.placeholder.com/200x200/2196F3/white?text=Premium+Paneer',
-  //       category: 'paneer',
-  //       unit: '250g Pack',
-  //       rating: 4.9,
-  //       reviews: 203
-  //     },
-  //     {
-  //       id: '5',
-  //       name: 'Desi Ghee',
-  //       description: 'Pure desi ghee made from traditional methods',
-  //       price: 500,
-  //       image: 'https://via.placeholder.com/200x200/FFC107/white?text=Desi+Ghee',
-  //       category: 'ghee',
-  //       unit: '500ml Jar',
-  //       rating: 4.8,
-  //       reviews: 178
-  //     },
-  //     {
-  //       id: '6',
-  //       name: 'White Butter',
-  //       description: 'Fresh white butter made from cream',
-  //       price: 100,
-  //       image: 'https://via.placeholder.com/200x200/8BC34A/white?text=White+Butter',
-  //       category: 'butter',
-  //       unit: '200g Pack',
-  //       rating: 4.5,
-  //       reviews: 92
-  //     },
-  //     {
-  //       id: '7',
-  //       name: 'Mozzarella Cheese',
-  //       description: 'Fresh mozzarella cheese for pizzas and pasta',
-  //       price: 180,
-  //       image: 'https://via.placeholder.com/200x200/E91E63/white?text=Mozzarella',
-  //       category: 'cheese',
-  //       unit: '200g Block',
-  //       rating: 4.4,
-  //       reviews: 67
-  //     },
-  //     {
-  //       id: '8',
-  //       name: 'Fresh Cream',
-  //       description: 'Pure fresh cream for cooking and desserts',
-  //       price: 80,
-  //       image: 'https://via.placeholder.com/200x200/9C27B0/white?text=Fresh+Cream',
-  //       category: 'cream',
-  //       unit: '200ml Pack',
-  //       rating: 4.3,
-  //       reviews: 45
-  //     },
-  //     {
-  //       id: '9',
-  //       name: 'Low Fat Milk',
-  //       description: 'Low fat milk for health conscious people',
-  //       price: 55,
-  //       image: 'https://via.placeholder.com/200x200/4CAF50/white?text=Low+Fat+Milk',
-  //       category: 'milk',
-  //       unit: '1 Liter Pack',
-  //       rating: 4.2,
-  //       reviews: 78
-  //     },
-  //     {
-  //       id: '10',
-  //       name: 'Sweet Lassi',
-  //       description: 'Traditional sweet lassi ready to drink',
-  //       price: 35,
-  //       image: 'https://via.placeholder.com/200x200/FF9800/white?text=Sweet+Lassi',
-  //       category: 'curd',
-  //       unit: '250ml Bottle',
-  //       rating: 4.6,
-  //       reviews: 134
-  //     }
-  //   ];
-
-  //   setProducts(sampleProducts);
-  //   setFilteredProducts(sampleProducts);
-  // }, []);
+  const { addToCart, decreaseQty, totalItems, cart } = useCart();
+  const [query, setQuery]               = useState('');
+  const [products, setProducts]         = useState([]);
+  const [activeCategory, setActiveCategory] = useState(route?.params?.category || 'All');
+  const [sortBy, setSortBy]             = useState('default');
+  const [aiLoading, setAiLoading]       = useState(false);
+  const [aiResults, setAiResults]       = useState(null);
+  const [aiLabel, setAiLabel]           = useState('');
+  const [searchHistory, setSearchHistory] = useState([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [headerHeight, setHeaderHeight]   = useState(140);
+  const aiBannerOpacity                 = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    const fetchProducts = async () => {
-      try {
-        const res = await api.get('/products')
-        setProducts(res.data)
-        setFilteredProducts(res.data)
-      } catch (err) {
-        console.log('Product fetch error:', err?.response?.data)
+    api.get('/api/products?limit=200')
+      .then(res => setProducts(res.data.products || res.data || []))
+      .catch(() => {});
+    AsyncStorage.getItem(HISTORY_KEY)
+      .then(val => { if (val) setSearchHistory(JSON.parse(val)); })
+      .catch(() => {});
+  }, []);
+
+  const saveToHistory = async (text) => {
+    if (!text.trim()) return;
+    const updated = [text.trim(), ...searchHistory.filter(h => h.toLowerCase() !== text.trim().toLowerCase())].slice(0, 20);
+    setSearchHistory(updated);
+    await AsyncStorage.setItem(HISTORY_KEY, JSON.stringify(updated)).catch(() => {});
+  };
+
+  const suggestions = query.trim().length > 0
+    ? searchHistory.filter(h => h.toLowerCase().includes(query.toLowerCase())).slice(0, 5)
+    : [];
+
+  const handleAiSearch = async () => {
+    const searchQuery = query.trim() || 'fresh dairy products';
+    setShowSuggestions(false);
+    if (query.trim()) saveToHistory(query.trim());
+    setAiLoading(true);
+    setAiResults(null);
+    try {
+      const res = await api.post('/api/ai/search', { query: searchQuery });
+      const results = res.data.products || [];
+      if (results.length === 0) {
+        // AI returned nothing — fall back to showing all products
+        setAiResults(null);
+        setAiLabel('');
+        return;
       }
-    }
-
-    fetchProducts()
-  }, [])
-
-  // Filter products based on search and category
-  useEffect(() => {
-    let filtered = products;
-
-    // Filter by search query
-    if (searchQuery) {
-      filtered = filtered.filter(product =>
-        product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        product.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        product.category.toLowerCase().includes(searchQuery.toLowerCase())
-      );
-    }
-
-    // Filter by category
-    if (activeCategory !== 'All') {
-      filtered = filtered.filter(product => product.category.toLowerCase() === activeCategory.toLowerCase());
-    }
-
-    // Sort products
-    filtered = sortProducts(filtered, sortBy);
-
-    setFilteredProducts(filtered);
-  }, [searchQuery, activeCategory, sortBy, products]);
-
-  const sortProducts = (products, sortType) => {
-    switch (sortType) {
-      case 'price-low':
-        return [...products].sort((a, b) => a.price - b.price);
-      case 'price-high':
-        return [...products].sort((a, b) => b.price - a.price);
-      case 'rating':
-        return [...products].sort((a, b) => b.rating - a.rating);
-      case 'name':
-      default:
-        return [...products].sort((a, b) => a.name.localeCompare(b.name));
+      setAiResults(results);
+      setAiLabel(res.data.fallback ? `Results for "${searchQuery}"` : `🤖 AI found ${results.length} match${results.length !== 1 ? 'es' : ''} for "${searchQuery}"`);
+      Animated.timing(aiBannerOpacity, { toValue: 1, duration: 400, useNativeDriver: true }).start();
+    } catch {
+      setAiResults(null);
+      setAiLabel('');
+    } finally {
+      setAiLoading(false);
     }
   };
 
-  const headerOpacity = scrollY.interpolate({
-    inputRange: [0, 100],
-    outputRange: [1, 0.9],
-    extrapolate: 'clamp',
-  });
+  const clearAiSearch = () => {
+    setAiResults(null);
+    setAiLabel('');
+    Animated.timing(aiBannerOpacity, { toValue: 0, duration: 200, useNativeDriver: true }).start();
+  };
 
-  const renderCategoryItem = (item) => (
-    <TouchableOpacity
-      key={item.id}
-      style={[
-        styles.categoryItem,
-        activeCategory === item.name && styles.categoryItemActive
-      ]}
-      onPress={() => setActiveCategory(item.name)}
-    >
-      <View style={[
-        styles.categoryIcon,
-        activeCategory === item.name && styles.categoryIconActive
-      ]}>
-        <Icon
-          name={item.icon}
-          size={16}
-          color={activeCategory === item.name ? '#fff' : '#4CAF50'}
-        />
-      </View>
-      <Text style={[
-        styles.categoryText,
-        activeCategory === item.name && styles.categoryTextActive
-      ]}>
-        {item.name}
-      </Text>
-    </TouchableOpacity>
-  );
+  // Navigate to category from Home
+  useEffect(() => {
+    if (route?.params?.category) setActiveCategory(route.params.category);
+  }, [route?.params?.category]);
 
-  const renderProductItem = ({ item }) => (
-    <TouchableOpacity
-      style={styles.productCard}
-      activeOpacity={0.9}
-    >
-      <View style={styles.productImageContainer}>
-        <Image
-  source={{
-    uri: item.image
-      ? `http://10.0.2.2:8000${item.image}`
-      : 'https://via.placeholder.com/150'
-  }}
-  style={styles.productImage}
-/>
-        <View style={styles.ratingBadge}>
-          <Icon name="star" size={10} color="#fff" />
-          <Text style={styles.ratingBadgeText}>{item.rating}</Text>
-        </View>
-      </View>
+  const cartQty = (id) =>
+    cart?.items?.find(i => i.product._id === id)?.qty || 0;
 
-      <View style={styles.productInfo}>
-        <Text style={styles.productName} numberOfLines={2}>{item.name}</Text>
-        <Text style={styles.productDescription} numberOfLines={2}>
-          {item.description}
-        </Text>
-        <Text style={styles.productUnit}>{item.unit}</Text>
+  // If AI search is active, show AI results; otherwise normal filter
+  const displayProducts = aiResults !== null ? aiResults : products;
 
-        <View style={styles.productFooter}>
-          <View style={styles.priceContainer}>
-            <Text style={styles.productPrice}>₹{item.price}</Text>
-            <Text style={styles.reviewsText}>{item.reviews} reviews</Text>
-          </View>
-          <TouchableOpacity
-            style={styles.addButton}
-            onPress={() => addToCart(item._id, 1)}
-          >
-            <Icon name="plus" size={14} color="#fff" />
-          </TouchableOpacity>
-        </View>
-      </View>
-    </TouchableOpacity>
-  );
+  const filtered = displayProducts
+    .filter(p => {
+      const q = query.toLowerCase();
+      const matchQ = !q ||
+        p.name?.toLowerCase().includes(q) ||
+        p.category?.toLowerCase().includes(q) ||
+        p.description?.toLowerCase().includes(q);
+      const matchC = activeCategory === 'All' ||
+        p.category?.toLowerCase() === activeCategory.toLowerCase();
+      return matchQ && matchC;
+    })
+    .sort((a, b) => {
+      if (sortBy === 'price-asc')  return a.price - b.price;
+      if (sortBy === 'price-desc') return b.price - a.price;
+      if (sortBy === 'name')       return a.name.localeCompare(b.name);
+      return 0;
+    });
 
-  const renderSortOption = (label, value) => (
-    <TouchableOpacity
-      style={[
-        styles.sortOption,
-        sortBy === value && styles.sortOptionActive
-      ]}
-      onPress={() => setSortBy(value)}
-    >
-      <Text style={[
-        styles.sortOptionText,
-        sortBy === value && styles.sortOptionTextActive
-      ]}>
-        {label}
-      </Text>
-    </TouchableOpacity>
+  const renderProduct = ({ item }) => (
+    <ProductCard
+      item={item}
+      cartQty={cartQty}
+      addToCart={addToCart}
+      decreaseQty={decreaseQty}
+      navigation={navigation}
+    />
   );
 
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar backgroundColor="#4CAF50" barStyle="light-content" />
+    <View style={styles.container}>
+      <StatusBar backgroundColor="#1B5E20" barStyle="light-content" />
 
-      {/* Fixed Header */}
-      <Animated.View style={[styles.header, { opacity: headerOpacity }]}>
-        <View style={styles.headerContent}>
-          <View style={styles.headerLeft}>
-            <Text style={styles.headerTitle}>Browse Products</Text>
-            <Text style={styles.headerSubtitle}>Find your favorite dairy items</Text>
+      {/* ── Header ── */}
+      <LinearGradient colors={['#1B5E20', '#2E7D32']} style={styles.header} onLayout={e => setHeaderHeight(e.nativeEvent.layout.height)}>
+        <SafeAreaView>
+          <View style={styles.headerRow}>
+            <View>
+              <Text style={styles.headerTitle}>Explore Products</Text>
+              <Text style={styles.headerSub}>{filtered.length} items found</Text>
+            </View>
+            <TouchableOpacity style={styles.cartBtn} onPress={() => navigation.navigate('Cart')}>
+              <Icon name="shopping-cart" size={24} color="#fff" />
+              {totalItems > 0 && (
+                <View style={styles.cartBadge}>
+                  <Text style={styles.cartBadgeText}>{totalItems}</Text>
+                </View>
+              )}
+            </TouchableOpacity>
           </View>
-          <TouchableOpacity
-            style={styles.cartIcon}
-            onPress={() => navigation.navigate('Cart')}
-          >
-            <Icon name="shopping-cart" size={20} color="#fff" />
-            {totalItems > 0 && (
-              <View style={styles.cartBadge}>
-                <Text style={styles.cartBadgeText}>{totalItems}</Text>
-              </View>
+
+          {/* Search input + AI button row */}
+          <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
+          <View style={{ flex: 1 }}>
+          <View style={styles.searchBox}>
+            <Icon name="search" size={18} color="#888" />
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Search milk, curd, paneer, ghee..."
+              placeholderTextColor="#aaa"
+              value={query}
+              onChangeText={v => { setQuery(v); clearAiSearch(); setShowSuggestions(true); }}
+              returnKeyType="search"
+              onSubmitEditing={() => { saveToHistory(query.trim()); setShowSuggestions(false); handleAiSearch(); }}
+              onFocus={() => setShowSuggestions(true)}
+              onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
+            />
+            {query.length > 0 && (
+              <TouchableOpacity onPress={() => { setQuery(''); clearAiSearch(); setShowSuggestions(false); }}>
+                <Icon name="close" size={18} color="#aaa" />
+              </TouchableOpacity>
             )}
+          </View>
+          </View>
+
+          {/* AI Search button */}
+          <TouchableOpacity
+            style={[styles.aiBtn, aiLoading && { opacity: 0.7 }]}
+            onPress={handleAiSearch}
+            disabled={aiLoading}
+          >
+            {aiLoading
+              ? <ActivityIndicator size="small" color="#fff" />
+              : <>
+                  <Text style={styles.aiBtnIcon}>✨</Text>
+                  <Text style={styles.aiBtnTxt}>AI</Text>
+                </>
+            }
+          </TouchableOpacity>
+          </View>
+        </SafeAreaView>
+      </LinearGradient>
+
+      {/* ── Category chips ── */}
+      <View style={styles.catBar}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.catScroll}>
+          {CATEGORIES.map(c => (
+            <TouchableOpacity
+              key={c.name}
+              style={[styles.catChip, activeCategory === c.name && styles.catChipActive]}
+              onPress={() => setActiveCategory(c.name)}
+            >
+              {c.img
+                ? <Image source={c.img} style={styles.catThumb} />
+                : <Text style={{ fontSize: 15 }}>🧺</Text>
+              }
+              <Text style={[styles.catChipText, activeCategory === c.name && styles.catChipTextActive]}>
+                {c.name}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      </View>
+
+      {/* ── Sort strip ── */}
+      <View style={styles.sortBar}>
+        <Icon name="sort" size={14} color="#666" />
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.sortScroll}>
+          {SORT_OPTIONS.map(s => (
+            <TouchableOpacity
+              key={s.value}
+              style={[styles.sortChip, sortBy === s.value && styles.sortChipActive]}
+              onPress={() => setSortBy(s.value)}
+            >
+              <Text style={[styles.sortChipText, sortBy === s.value && styles.sortChipTextActive]}>
+                {s.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      </View>
+
+      {/* ── Search Suggestions overlay ── */}
+      {showSuggestions && suggestions.length > 0 && (
+        <View style={[styles.suggestionBox, { top: headerHeight - 4 }]}>
+          {suggestions.map((s, i) => (
+            <TouchableOpacity
+              key={i}
+              style={styles.suggestionItem}
+              onPress={() => { setQuery(s); setShowSuggestions(false); saveToHistory(s); handleAiSearch(); }}
+            >
+              <Icon name="history" size={14} color="#999" />
+              <Text style={styles.suggestionText}>{s}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      )}
+
+      {/* ── AI Result Banner ── */}
+      {aiResults !== null && (
+        <Animated.View style={[styles.aiBanner, { opacity: aiBannerOpacity }]}>
+          <Text style={styles.aiBannerTxt}>{aiLabel}</Text>
+          <TouchableOpacity onPress={clearAiSearch}>
+            <Text style={styles.aiBannerClear}>✕ Clear</Text>
+          </TouchableOpacity>
+        </Animated.View>
+      )}
+
+      {/* ── Product grid ── */}
+      {filtered.length === 0 ? (
+        <View style={styles.empty}>
+          <Text style={{ fontSize: 64, marginBottom: 12 }}>🔍</Text>
+          <Text style={styles.emptyTitle}>No products found</Text>
+          <Text style={styles.emptySub}>Try a different category or search term</Text>
+          <TouchableOpacity
+            style={styles.resetBtn}
+            onPress={() => { setQuery(''); setActiveCategory('All'); }}
+          >
+            <Text style={styles.resetBtnText}>Clear Filters</Text>
           </TouchableOpacity>
         </View>
-
-        {/* Search Bar */}
-        <View style={styles.searchContainer}>
-          <Icon name="search" size={16} color="#666" style={styles.searchIcon} />
-          <TextInput
-            style={styles.searchInput}
-            placeholder="Search milk, curd, paneer, ghee..."
-            placeholderTextColor="#999"
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            clearButtonMode="while-editing"
-          />
-          {searchQuery ? (
-            <TouchableOpacity
-              style={styles.clearButton}
-              onPress={() => setSearchQuery('')}
-            >
-              <Icon name="times-circle" size={16} color="#666" />
-            </TouchableOpacity>
-          ) : null}
-        </View>
-      </Animated.View>
-
-      {/* Main Scroll Content */}
-      <Animated.ScrollView
-        showsVerticalScrollIndicator={false}
-        onScroll={Animated.event(
-          [{ nativeEvent: { contentOffset: { y: scrollY } } }],
-          { useNativeDriver: true }
-        )}
-        scrollEventThrottle={16}
-        contentContainerStyle={styles.scrollContent}
-      >
-        {/* Sort Options */}
-        <View style={styles.sortSection}>
-          <Text style={styles.sectionTitle}>Sort By</Text>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.sortScrollContent}
-          >
-            {renderSortOption('Name', 'name')}
-            {renderSortOption('Price: Low to High', 'price-low')}
-            {renderSortOption('Price: High to Low', 'price-high')}
-            {renderSortOption('Rating', 'rating')}
-          </ScrollView>
-        </View>
-
-        {/* Categories */}
-        <View style={styles.categoriesSection}>
-          <Text style={styles.sectionTitle}>Categories</Text>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.categoriesScroll}
-          >
-            {categories.map(renderCategoryItem)}
-          </ScrollView>
-        </View>
-
-        {/* Results Count */}
-        <View style={styles.resultsContainer}>
-          <Text style={styles.resultsText}>
-            {filteredProducts.length} {filteredProducts.length === 1 ? 'product' : 'products'} found
-            {activeCategory !== 'All' && ` in ${activeCategory}`}
-            {searchQuery && ` for "${searchQuery}"`}
-          </Text>
-        </View>
-
-        {/* Products Grid */}
-        {filteredProducts.length > 0 ? (
-          <View style={styles.productsGrid}>
-            {filteredProducts.map((item, index) => (
-              <View key={item._id} style={[
-                styles.productCardWrapper,
-                index % 2 === 0 ? styles.productCardLeft : styles.productCardRight
-              ]}>
-                {renderProductItem({ item, index })}
-              </View>
-            ))}
-          </View>
-        ) : (
-          <View style={styles.emptyState}>
-            <Icon name="search" size={60} color="#ccc" />
-            <Text style={styles.emptyStateTitle}>No products found</Text>
-            <Text style={styles.emptyStateText}>
-              Try adjusting your search or filter criteria
-            </Text>
-
-            <TouchableOpacity
-              style={styles.resetButton}
-              onPress={() => {
-                setSearchQuery('');
-                setActiveCategory('All');
-              }}
-            >
-              <Text style={styles.resetButtonText}>Reset Filters</Text>
-            </TouchableOpacity>
-          </View>
-        )}
-      </Animated.ScrollView>
-    </SafeAreaView>
+      ) : (
+        <FlatList
+          data={filtered}
+          keyExtractor={item => item._id}
+          numColumns={2}
+          contentContainerStyle={styles.grid}
+          columnWrapperStyle={styles.gridRow}
+          showsVerticalScrollIndicator={false}
+          renderItem={renderProduct}
+        />
+      )}
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#f8f9fa',
+  container: { flex: 1, backgroundColor: '#f4f5f7' },
+
+  // Header
+  header: { paddingBottom: 14 },
+  headerRow: {
+    flexDirection: 'row', justifyContent: 'space-between',
+    alignItems: 'center', paddingHorizontal: 16, paddingTop: 8, marginBottom: 10,
   },
-  header: {
-    backgroundColor: '#4CAF50',
-    paddingTop: 8,
-    paddingHorizontal: 16,
-    paddingBottom: 16,
-    elevation: 4,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-  },
-  headerContent: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginBottom: 12,
-  },
-  headerLeft: {
-    flex: 1,
-  },
-  headerTitle: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#fff',
-    marginBottom: 4,
-  },
-  headerSubtitle: {
-    fontSize: 14,
-    color: 'rgba(255,255,255,0.8)',
-  },
-  cartIcon: {
-    position: 'relative',
-    padding: 8,
-    marginTop: 4,
-  },
+  headerTitle: { fontSize: 20, fontWeight: '800', color: '#fff' },
+  headerSub: { fontSize: 12, color: '#a5d6a7', marginTop: 2 },
+  cartBtn: { position: 'relative', padding: 6 },
   cartBadge: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    backgroundColor: '#ff4444',
-    borderRadius: 10,
-    minWidth: 18,
-    height: 18,
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: 2,
-    borderColor: '#4CAF50',
+    position: 'absolute', top: 0, right: 0, backgroundColor: '#ff5252',
+    borderRadius: 9, minWidth: 18, height: 18, justifyContent: 'center', alignItems: 'center',
   },
-  cartBadgeText: {
-    color: '#fff',
-    fontSize: 10,
-    fontWeight: 'bold',
+  cartBadgeText: { color: '#fff', fontSize: 10, fontWeight: '800' },
+  searchBox: {
+    flex: 1, flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff',
+    marginLeft: 16, paddingHorizontal: 12, paddingVertical: 10,
+    borderRadius: 12, elevation: 2, gap: 8,
   },
-  searchContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#fff',
-    paddingHorizontal: 16,
-    borderRadius: 12,
-    elevation: 4,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
+  searchInput: { flex: 1, fontSize: 14, color: '#333', padding: 0 },
+  aiBtn: {
+    flexDirection: 'row', alignItems: 'center', gap: 3,
+    backgroundColor: '#7C3AED', paddingHorizontal: 12, paddingVertical: 10,
+    borderRadius: 12, marginHorizontal: 10, elevation: 3, minWidth: 54, justifyContent: 'center',
   },
-  searchIcon: {
-    marginRight: 12,
+  aiBtnIcon: { fontSize: 14 },
+  aiBtnTxt: { color: '#fff', fontWeight: '800', fontSize: 13 },
+  aiBanner: {
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
+    backgroundColor: '#EDE9FE', paddingHorizontal: 16, paddingVertical: 10,
+    borderLeftWidth: 4, borderLeftColor: '#7C3AED',
   },
-  searchInput: {
-    flex: 1,
-    paddingVertical: 14,
-    fontSize: 16,
-    color: '#333',
+  aiBannerTxt: { flex: 1, fontSize: 13, color: '#5B21B6', fontWeight: '600' },
+  aiBannerClear: { fontSize: 12, color: '#7C3AED', fontWeight: '700', marginLeft: 10 },
+
+  // Suggestions
+  suggestionBox: {
+    position: 'absolute', left: 16, right: 70, zIndex: 999, elevation: 20,
+    backgroundColor: '#fff', borderRadius: 10,
+    shadowColor: '#000', shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.15, shadowRadius: 8, overflow: 'hidden',
   },
-  clearButton: {
-    padding: 4,
+  suggestionItem: {
+    flexDirection: 'row', alignItems: 'center', gap: 10,
+    paddingHorizontal: 14, paddingVertical: 11,
+    borderBottomWidth: 1, borderBottomColor: '#f0f0f0',
   },
-  scrollContent: {
-    paddingBottom: 20,
+  suggestionText: { fontSize: 13, color: '#333', flex: 1 },
+
+  // Categories
+  catBar: { backgroundColor: '#fff', paddingVertical: 10, elevation: 1 },
+  catScroll: { paddingHorizontal: 12, gap: 8 },
+  catChip: {
+    flexDirection: 'row', alignItems: 'center', gap: 5,
+    paddingHorizontal: 12, paddingVertical: 7, borderRadius: 20,
+    borderWidth: 1.5, borderColor: '#e0e0e0', backgroundColor: '#fff',
   },
-  sortSection: {
-    backgroundColor: '#fff',
-    paddingVertical: 16,
-    marginTop: 8,
-    elevation: 2,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
+  catChipActive: { borderColor: '#4CAF50', backgroundColor: '#e8f5e9' },
+  catThumb: { width: 22, height: 22, borderRadius: 11 },
+  catChipText: { fontSize: 13, color: '#555', fontWeight: '600' },
+  catChipTextActive: { color: '#2E7D32' },
+
+  // Sort
+  sortBar: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fafafa', paddingLeft: 12, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: '#eee' },
+  sortScroll: { paddingHorizontal: 6, gap: 6 },
+  sortChip: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 14, backgroundColor: '#fff', borderWidth: 1, borderColor: '#e0e0e0' },
+  sortChipActive: { backgroundColor: '#4CAF50', borderColor: '#4CAF50' },
+  sortChipText: { fontSize: 12, color: '#666', fontWeight: '600' },
+  sortChipTextActive: { color: '#fff' },
+
+  // Grid
+  grid: { padding: 12, paddingBottom: 100 },
+  gridRow: { justifyContent: 'space-between', marginBottom: 12 },
+
+  // Card
+  card: {
+    width: CARD_W, backgroundColor: '#fff', borderRadius: 14,
+    overflow: 'hidden', elevation: 3,
+    shadowColor: '#000', shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08, shadowRadius: 6,
   },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#333',
-    marginBottom: 12,
-    paddingHorizontal: 16,
+  discountBadge: {
+    position: 'absolute', top: 8, left: 8, zIndex: 10,
+    backgroundColor: '#ff5252', paddingHorizontal: 7, paddingVertical: 3, borderRadius: 6,
   },
-  sortScrollContent: {
-    paddingHorizontal: 12,
-    gap: 8,
+  discountText: { color: '#fff', fontSize: 10, fontWeight: '800' },
+  imgBox: { width: '100%', height: CARD_W * 0.72, backgroundColor: '#e8f5e9' },
+  img: { width: '100%', height: '100%' },
+  imgPlaceholder: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  cardBody: { padding: 10 },
+  cardCat: { fontSize: 10, color: '#4CAF50', fontWeight: '700', textTransform: 'uppercase', marginBottom: 2 },
+  cardName: { fontSize: 13, fontWeight: '700', color: '#1a1a2e', lineHeight: 18, marginBottom: 2 },
+  cardUnit: { fontSize: 11, color: '#aaa', marginBottom: 8 },
+  cardFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  cardPrice: { fontSize: 15, fontWeight: '800', color: '#1a1a2e' },
+  cardMrp: { fontSize: 11, color: '#bbb', textDecorationLine: 'line-through' },
+  addBtn: {
+    flexDirection: 'row', alignItems: 'center', gap: 2,
+    borderWidth: 1.5, borderColor: '#4CAF50', borderRadius: 8,
+    paddingHorizontal: 8, paddingVertical: 5,
   },
-  sortOption: {
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: 25,
-    backgroundColor: '#f8f9fa',
-    borderWidth: 1,
-    borderColor: '#e0e0e0',
-    marginHorizontal: 4,
-  },
-  sortOptionActive: {
-    backgroundColor: '#4CAF50',
-    borderColor: '#4CAF50',
-  },
-  sortOptionText: {
-    fontSize: 13,
-    fontWeight: '500',
-    color: '#666',
-  },
-  sortOptionTextActive: {
-    color: '#fff',
-    fontWeight: '600',
-  },
-  categoriesSection: {
-    backgroundColor: '#fff',
-    paddingVertical: 16,
-    marginTop: 8,
-    elevation: 2,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-  },
-  categoriesScroll: {
-    paddingHorizontal: 12,
-  },
-  categoryItem: {
-    alignItems: 'center',
-    marginHorizontal: 8,
-    paddingVertical: 8,
-    minWidth: 70,
-  },
-  categoryItemActive: {
-    borderBottomWidth: 2,
-    borderBottomColor: '#4CAF50',
-  },
-  categoryIcon: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#f8f9fa',
-    marginBottom: 8,
-    borderWidth: 1,
-    borderColor: '#e0e0e0',
-  },
-  categoryIconActive: {
-    backgroundColor: '#4CAF50',
-    borderColor: '#4CAF50',
-  },
-  categoryText: {
-    fontSize: 12,
-    fontWeight: '500',
-    color: '#666',
-    textAlign: 'center',
-  },
-  categoryTextActive: {
-    color: '#4CAF50',
-    fontWeight: '600',
-  },
-  resultsContainer: {
-    backgroundColor: '#fff',
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    marginTop: 8,
-    elevation: 2,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-  },
-  resultsText: {
-    fontSize: 14,
-    color: '#666',
-    fontWeight: '600',
-  },
-  productsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    padding: 8,
-    justifyContent: 'space-between',
-  },
-  productCardWrapper: {
-    width: '48%',
-    marginBottom: 12,
-  },
- productCard: {
-  backgroundColor: '#fff',
-  borderRadius: 16,
-  padding: 12,
-  elevation: 4,
-  shadowColor: '#000',
-  shadowOffset: { width: 0, height: 2 },
-  shadowOpacity: 0.1,
-  shadowRadius: 8,
-  width: (width - 40) / 2,
-  marginBottom: 12,
-},
-  productImageContainer: {
-    position: 'relative',
-    marginBottom: 12,
-    alignItems: 'center',
-  },
-  productImage: {
-    width: '100%',
-    height: 120,
-    borderRadius: 12,
-    backgroundColor: '#f8f9fa',
-    resizeMode: 'contain',
-  },
-  ratingBadge: {
-    position: 'absolute',
-    top: 8,
-    right: 8,
-    backgroundColor: 'rgba(0,0,0,0.7)',
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 12,
-  },
-  ratingBadgeText: {
-    color: '#fff',
-    fontSize: 10,
-    fontWeight: 'bold',
-    marginLeft: 4,
-  },
-  productInfo: {
-    flex: 1,
-    justifyContent: 'space-between',
-  },
-  productName: {
-    fontSize: 15,
-    fontWeight: 'bold',
-    color: '#333',
-    marginBottom: 6,
-    lineHeight: 20,
-  },
-  productDescription: {
-    fontSize: 12,
-    color: '#666',
-    marginBottom: 8,
-    lineHeight: 16,
-  },
-  productUnit: {
-    fontSize: 11,
-    color: '#888',
-    marginBottom: 8,
-    fontWeight: '500',
-  },
-  productFooter: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-end',
-    alignItems: 'center',
-  },
-  productPrice: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#4CAF50',
-  },
-  reviewsText: {
-    fontSize: 10,
-    color: '#666',
-    marginTop: 2,
-     flexWrap: 'wrap', 
-  },
-  addButton: {
-    backgroundColor: '#4CAF50',
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    justifyContent: 'center',
-    alignItems: 'center',
-    elevation: 2,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.2,
-    shadowRadius: 2,
-  },
-  emptyState: {
-    alignItems: 'center',
-    padding: 40,
-    marginTop: 40,
-  },
-  emptyStateTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#666',
-    marginTop: 16,
-    marginBottom: 8,
-  },
-  emptyStateText: {
-    fontSize: 14,
-    color: '#999',
-    textAlign: 'center',
-    lineHeight: 20,
-  },
-  resetButton: {
-    backgroundColor: '#4CAF50',
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    borderRadius: 8,
-    marginTop: 20,
-    elevation: 2,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-  },
-  resetButtonText: {
-    color: '#fff',
-    fontSize: 14,
-    fontWeight: 'bold',
-  },
+  addBtnText: { fontSize: 12, fontWeight: '700', color: '#4CAF50' },
+  qtyRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#4CAF50', borderRadius: 8, overflow: 'hidden' },
+  qtyBtn: { width: 26, height: 28, justifyContent: 'center', alignItems: 'center' },
+  qtyBtnTxt: { color: '#fff', fontSize: 16, fontWeight: '800', lineHeight: 20 },
+  qtyNum: { color: '#fff', fontSize: 13, fontWeight: '800', paddingHorizontal: 6 },
+
+  // Empty
+  empty: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 32 },
+  emptyTitle: { fontSize: 18, fontWeight: '700', color: '#333', marginBottom: 8 },
+  emptySub: { fontSize: 14, color: '#999', textAlign: 'center', marginBottom: 20 },
+  resetBtn: { backgroundColor: '#4CAF50', paddingHorizontal: 24, paddingVertical: 12, borderRadius: 20 },
+  resetBtnText: { color: '#fff', fontWeight: '700', fontSize: 14 },
 });
 
 export default Search;

@@ -154,7 +154,94 @@ const RefundPolicy = ({ navigation }) => {
             </Text>
           </View>
 
-          <Text style={styles.sectionTitle}>5. REFUND PROCESS</Text>
+          <Text style={styles.sectionTitle}>5. RETURN & EXCHANGE POLICY</Text>
+          <Text style={styles.paragraph}>
+            As a fresh dairy products company, we handle returns and exchanges as follows:
+          </Text>
+
+          <View style={styles.importantNote}>
+            <Icon name="info" size={20} color="#856404" />
+            <Text style={styles.importantNoteText}>
+              Due to the perishable nature of dairy products, physical returns are not accepted. However, we offer free replacements for all quality issues.
+            </Text>
+          </View>
+
+          <Text style={styles.subSectionTitle}>What Can Be Exchanged</Text>
+          <View style={styles.policyPoint}>
+            <Text style={styles.pointNumber}>✓</Text>
+            <Text style={styles.pointText}>
+              <Text style={styles.bold}>Spoiled or sour products</Text> — free replacement delivered same day
+            </Text>
+          </View>
+          <View style={styles.policyPoint}>
+            <Text style={styles.pointNumber}>✓</Text>
+            <Text style={styles.pointText}>
+              <Text style={styles.bold}>Damaged packaging</Text> — compromised seal or broken container
+            </Text>
+          </View>
+          <View style={styles.policyPoint}>
+            <Text style={styles.pointNumber}>✓</Text>
+            <Text style={styles.pointText}>
+              <Text style={styles.bold}>Wrong product delivered</Text> — incorrect item or quantity
+            </Text>
+          </View>
+          <View style={styles.policyPoint}>
+            <Text style={styles.pointNumber}>✓</Text>
+            <Text style={styles.pointText}>
+              <Text style={styles.bold}>Short expiry</Text> — product expiring within 12 hours of delivery
+            </Text>
+          </View>
+
+          <Text style={styles.subSectionTitle}>Exchange Process</Text>
+          <View style={styles.processStep}>
+            <Text style={styles.stepNumber}>1</Text>
+            <View style={styles.stepContent}>
+              <Text style={styles.stepTitle}>Report Issue</Text>
+              <Text style={styles.stepDescription}>Contact us within 24 hours via app chat or call</Text>
+            </View>
+          </View>
+          <View style={styles.processStep}>
+            <Text style={styles.stepNumber}>2</Text>
+            <View style={styles.stepContent}>
+              <Text style={styles.stepTitle}>Share Photo</Text>
+              <Text style={styles.stepDescription}>Send a photo of the defective product via WhatsApp or email</Text>
+            </View>
+          </View>
+          <View style={styles.processStep}>
+            <Text style={styles.stepNumber}>3</Text>
+            <View style={styles.stepContent}>
+              <Text style={styles.stepTitle}>Confirmation</Text>
+              <Text style={styles.stepDescription}>Our team verifies and confirms the exchange within 1 hour</Text>
+            </View>
+          </View>
+          <View style={styles.processStep}>
+            <Text style={styles.stepNumber}>4</Text>
+            <View style={styles.stepContent}>
+              <Text style={styles.stepTitle}>Free Delivery</Text>
+              <Text style={styles.stepDescription}>Replacement product delivered at no extra charge, same day</Text>
+            </View>
+          </View>
+
+          <Text style={styles.subSectionTitle}>Not Eligible for Exchange</Text>
+          <View style={styles.nonRefundableItem}>
+            <Icon name="close" size={16} color="#dc3545" />
+            <Text style={styles.nonRefundableText}>Products reported after 24 hours of delivery</Text>
+          </View>
+          <View style={styles.nonRefundableItem}>
+            <Icon name="close" size={16} color="#dc3545" />
+            <Text style={styles.nonRefundableText}>More than 50% of product already consumed</Text>
+          </View>
+          <View style={styles.nonRefundableItem}>
+            <Icon name="close" size={16} color="#dc3545" />
+            <Text style={styles.nonRefundableText}>Improper storage by customer after delivery</Text>
+          </View>
+          <View style={styles.nonRefundableItem}>
+            <Icon name="close" size={16} color="#dc3545" />
+            <Text style={styles.nonRefundableText}>Change of mind or taste preference</Text>
+          </View>
+
+          <Text style={styles.sectionTitle}>6. REFUND PROCESS</Text>
+
           <View style={styles.processStep}>
             <Text style={styles.stepNumber}>1</Text>
             <View style={styles.stepContent}>
@@ -205,7 +292,7 @@ const RefundPolicy = ({ navigation }) => {
             </View>
           </View>
 
-          <Text style={styles.sectionTitle}>6. NON-REFUNDABLE ITEMS</Text>
+          <Text style={styles.sectionTitle}>7. NON-REFUNDABLE ITEMS</Text>
           <Text style={styles.paragraph}>
             The following are generally not eligible for refund:
           </Text>
@@ -230,7 +317,7 @@ const RefundPolicy = ({ navigation }) => {
             <Text style={styles.nonRefundableText}>Products ordered by mistake</Text>
           </View>
 
-          <Text style={styles.sectionTitle}>7. CONTACT FOR REFUNDS</Text>
+          <Text style={styles.sectionTitle}>8. CONTACT FOR REFUNDS</Text>
           <Text style={styles.paragraph}>
             For refund requests or questions about this policy:
           </Text>
@@ -324,6 +411,13 @@ const styles = StyleSheet.create({
     color: '#2c3e50',
     marginTop: 24,
     marginBottom: 16,
+  },
+  subSectionTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#2c3e50',
+    marginTop: 16,
+    marginBottom: 10,
   },
   paragraph: {
     fontSize: 14,

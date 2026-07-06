@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Linking } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Linking, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import LinearGradient from 'react-native-linear-gradient';
 import Icon from 'react-native-vector-icons/MaterialIcons';
@@ -40,9 +40,11 @@ const About = ({ navigation }) => {
       <ScrollView style={styles.main}>
         <View style={styles.content}>
           <View style={styles.appInfoCard}>
-            <View style={styles.appIcon}>
-              <Text style={styles.appIconText}>🥛</Text>
-            </View>
+            <Image
+              source={require('../assets/logo.png')}
+              style={styles.appIcon}
+              resizeMode="cover"
+            />
             <Text style={styles.appName}>Anndata</Text>
             <Text style={styles.appTagline}>Fresh Dairy Delivered Daily</Text>
             
@@ -185,16 +187,12 @@ const styles = StyleSheet.create({
     borderColor: '#f8f9fa',
   },
   appIcon: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: '#e3f2fd',
-    justifyContent: 'center',
-    alignItems: 'center',
+    width: 100,
+    height: 100,
+    borderRadius: 50,
     marginBottom: 16,
-  },
-  appIconText: {
-    fontSize: 32,
+    borderWidth: 3,
+    borderColor: '#4CAF50',
   },
   appName: {
     fontSize: 24,

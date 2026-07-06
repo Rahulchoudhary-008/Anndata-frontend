@@ -127,21 +127,21 @@ const DeliveryPolicy = ({ navigation }) => {
               <Text style={styles.tableHeader}>Delivery Charge</Text>
             </View>
             <View style={styles.tableRow}>
-              <Text style={styles.tableCell}>Below $25</Text>
-              <Text style={styles.tableCell}>$3.99</Text>
+              <Text style={styles.tableCell}>Below ₹299</Text>
+              <Text style={styles.tableCell}>₹35</Text>
             </View>
             <View style={styles.tableRow}>
-              <Text style={styles.tableCell}>$25 - $49</Text>
-              <Text style={styles.tableCell}>$1.99</Text>
+              <Text style={styles.tableCell}>₹299 - ₹499</Text>
+              <Text style={styles.tableCell}>₹29</Text>
             </View>
             <View style={styles.tableRow}>
-              <Text style={[styles.tableCell, styles.highlightCell]}>$50 and above</Text>
+              <Text style={[styles.tableCell, styles.highlightCell]}>₹499 and above</Text>
               <Text style={[styles.tableCell, styles.highlightCell]}>FREE</Text>
             </View>
           </View>
-          
+
           <Text style={styles.paragraph}>
-            *Minimum order value: $15{'\n'}
+            *Minimum order value: ₹199{'\n'}
             *Charges may vary during promotional periods
           </Text>
 

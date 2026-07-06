@@ -1,10 +1,10 @@
-import React, { useState, useCallback, memo } from 'react';
+import React, { useState, useCallback, useEffect, memo } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Alert, Modal } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import LinearGradient from 'react-native-linear-gradient';
 import Icon from 'react-native-vector-icons/MaterialIcons';
-import AsyncStorage from '@react-native-async-storage/async-storage'
-import { useEffect } from 'react'
+import { useAuth } from '../context/AuthContext';
+import { addAddressApi, deleteAddressApi } from './Utils/auth';
 
 // Address Card Component
 const AddressCard = memo(({ address, onEdit, onDelete, onSetDefault, onSelect, isSelected }) => (
@@ -17,7 +17,7 @@ const AddressCard = memo(({ address, onEdit, onDelete, onSetDefault, onSelect, i
   >
     <View style={styles.addressCard}>
       <View style={styles.addressHeader}>
-        <Text style={styles.addressName}>{address.name}</Text>
+        <Text style={styles.addressName}>{address.label || 'Address'}</Text>
         {address.isDefault && (
           <View style={styles.defaultBadge}>
             <Icon name="star" size={14} color="#fff" />
@@ -25,8 +25,8 @@ const AddressCard = memo(({ address, onEdit, onDelete, onSetDefault, onSelect, i
           </View>
         )}
       </View>
-      <Text style={styles.addressText}>{address.address}</Text>
-      <Text style={styles.addressText}>{address.city}, {address.state} {address.zipCode}</Text>
+      <Text style={styles.addressText}>{address.line1}</Text>
+      <Text style={styles.addressText}>{address.city}{address.state ? `, ${address.state}` : ''} {address.pincode}</Text>
 
       <View style={styles.addressActions}>
         <TouchableOpacity style={styles.actionButton} onPress={() => onEdit(address)}>
@@ -34,7 +34,7 @@ const AddressCard = memo(({ address, onEdit, onDelete, onSetDefault, onSelect, i
           <Text style={styles.actionText}>Edit</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.actionButton} onPress={() => onDelete(address.id)}>
+        <TouchableOpacity style={styles.actionButton} onPress={() => onDelete(address._id)}>
           <Icon name="delete" size={18} color="#dc3545" />
           <Text style={[styles.actionText, { color: '#dc3545' }]}>Delete</Text>
         </TouchableOpacity>
@@ -52,7 +52,7 @@ const AddressCard = memo(({ address, onEdit, onDelete, onSetDefault, onSelect, i
 ));
 
 
-const InputField = memo(({ label, value, onChangeText, placeholder }) => (
+const InputField = memo(({ label, value, onChangeText, placeholder, keyboardType, maxLength }) => (
   <View style={styles.inputGroup}>
     <Text style={styles.inputLabel}>{label}</Text>
     <TextInput
@@ -61,82 +61,59 @@ const InputField = memo(({ label, value, onChangeText, placeholder }) => (
       onChangeText={onChangeText}
       placeholder={placeholder}
       placeholderTextColor="#999"
+      keyboardType={keyboardType || 'default'}
+      maxLength={maxLength}
     />
   </View>
 ));
 
 const DeliveryAddresses = ({ navigation }) => {
-  const [addresses, setAddresses] = useState([])
+  const { user, saveAuth } = useAuth()
   const [selectedAddress, setSelectedAddress] = useState(null)
   const [modalVisible, setModalVisible] = useState(false);
-  const [editingAddress, setEditingAddress] = useState(null);
-  const [newAddress, setNewAddress] = useState({ name: '', address: '', city: '', state: '', zipCode: '' });
-  useEffect(() => {
-    const loadAddresses = async () => {
-      const data = await AsyncStorage.getItem('addresses')
+  const [newAddress, setNewAddress] = useState({ label: 'Home', line1: '', city: '', state: '', pincode: '' });
 
-      if (data) {
-        setAddresses(JSON.parse(data))
-      }
-    }
+  const addresses = user?.addresses || []
 
-    loadAddresses()
-  }, [])
   const openAddModal = useCallback(() => {
-    setEditingAddress(null);
-    setNewAddress({ name: '', address: '', city: '', state: '', zipCode: '' });
-    setModalVisible(true);
-  }, []);
-
-  const openEditModal = useCallback((address) => {
-    setEditingAddress(address);
-    setNewAddress({ ...address });
+    setNewAddress({ label: 'Home', line1: '', city: '', state: '', pincode: '' });
     setModalVisible(true);
   }, []);
 
   const handleSaveAddress = useCallback(async () => {
-    if (!newAddress.name.trim() || !newAddress.address.trim() || !newAddress.city.trim() || !newAddress.state.trim() || !newAddress.zipCode.trim()) {
-      Alert.alert('Error', 'Please fill all fields');
+    if (!newAddress.line1.trim() || !newAddress.city.trim() || !newAddress.pincode.trim()) {
+      Alert.alert('Error', 'Please fill address, city and pincode');
       return;
     }
-
-    let updatedAddresses;
-
-    if (editingAddress) {
-      updatedAddresses = addresses.map(addr =>
-        addr.id === editingAddress.id
-          ? { ...newAddress, id: editingAddress.id, isDefault: editingAddress.isDefault }
-          : addr
-      );
-    } else {
-      const newId = addresses.length ? Math.max(...addresses.map(a => a.id)) + 1 : 1;
-      updatedAddresses = [...addresses, { ...newAddress, id: newId, isDefault: false }];
+    if (!/^\d{6}$/.test(newAddress.pincode)) {
+      Alert.alert('Error', 'Pincode must be exactly 6 digits');
+      return;
     }
-
-    setAddresses(updatedAddresses)
-
-    await AsyncStorage.setItem('addresses', JSON.stringify(updatedAddresses))
-
-    setModalVisible(false)
-  }, [editingAddress, newAddress, addresses])
+    try {
+      const res = await addAddressApi(newAddress)
+      // res.data is updated addresses array; update user in context
+      await saveAuth(null, { ...user, addresses: res.data })
+      setModalVisible(false)
+    } catch (err) {
+      Alert.alert('Error', err?.response?.data?.message || 'Failed to save address')
+    }
+  }, [newAddress, user])
 
   const handleDeleteAddress = useCallback(async (id) => {
-    const updated = addresses.filter(a => a.id !== id)
-    setAddresses(updated)
-
-    await AsyncStorage.setItem('addresses', JSON.stringify(updated))
-  }, [addresses])
-
-  const handleSetDefault = useCallback(async (id) => {
-    const updated = addresses.map(a => ({
-      ...a,
-      isDefault: a.id === id
-    }))
-
-    setAddresses(updated)
-
-    await AsyncStorage.setItem('addresses', JSON.stringify(updated))
-  }, [addresses])
+    Alert.alert('Delete Address', 'Are you sure?', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete', style: 'destructive', onPress: async () => {
+          try {
+            const res = await deleteAddressApi(id)
+            await saveAuth(null, { ...user, addresses: res.data })
+          } catch (err) {
+            Alert.alert('Error', 'Failed to delete address')
+          }
+        }
+      }
+    ])
+  }, [user])
   useEffect(() => {
     const defaultAddr = addresses.find(a => a.isDefault)
 
@@ -170,59 +147,15 @@ const DeliveryAddresses = ({ navigation }) => {
           ) : (
             addresses.map(address => (
               <AddressCard
-                key={address.id}
+                key={address._id}
                 address={address}
-                onEdit={openEditModal}
+                onEdit={() => {}}
                 onDelete={handleDeleteAddress}
-                onSetDefault={handleSetDefault}
-                onSelect={(addr) => {
-                  console.log("CLICKED:", addr)
-                  setSelectedAddress(addr)
-                }}
-                isSelected={selectedAddress?.id === address.id}
+                onSetDefault={() => {}}
+                onSelect={(addr) => setSelectedAddress(addr)}
+                isSelected={selectedAddress?._id === address._id}
               />
             ))
-          )}
-          {selectedAddress && (
-            <TouchableOpacity
-              style={{
-                backgroundColor: '#4CAF50',
-                padding: 15,
-                borderRadius: 10,
-                marginTop: 10,
-                alignItems: 'center'
-              }}
-              onPress={async () => {
-                if (!selectedAddress) {
-                  Alert.alert("Error", "Select address first")
-                  return
-                }
-
-                console.log("SELECTED:", selectedAddress)
-
-                const formattedAddress = {
-                  fullName: selectedAddress.name,
-                  phone: '9999999999',
-                  address: selectedAddress.address,
-                  city: selectedAddress.city,
-                  pincode: selectedAddress.zipCode
-                }
-
-                await AsyncStorage.setItem(
-                  'selectedAddress',
-                  JSON.stringify(formattedAddress)
-                )
-
-                const check = await AsyncStorage.getItem('selectedAddress')
-                console.log("AFTER SAVE:", check)
-
-                Alert.alert('Saved successfully')
-              }}
-            >
-              <Text style={{ color: '#fff', fontWeight: 'bold' }}>
-                Use This Address
-              </Text>
-            </TouchableOpacity>
           )}
           <TouchableOpacity style={styles.addButton} onPress={openAddModal}>
             <Icon name="add" size={24} color="#4CAF50" />
@@ -238,7 +171,7 @@ const DeliveryAddresses = ({ navigation }) => {
           <View style={styles.modalContent}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>
-                {editingAddress ? 'Edit Address' : 'Add New Address'}
+                {'Add New Address'}
               </Text>
               <TouchableOpacity onPress={() => setModalVisible(false)}>
                 <Icon name="close" size={24} color="#4CAF50" />
@@ -246,11 +179,11 @@ const DeliveryAddresses = ({ navigation }) => {
             </View>
 
             <ScrollView style={styles.modalBody}>
-              <InputField label="Name" value={newAddress.name} onChangeText={text => setNewAddress({ ...newAddress, name: text })} placeholder="e.g. Home, Office" />
-              <InputField label="Address" value={newAddress.address} onChangeText={text => setNewAddress({ ...newAddress, address: text })} placeholder="Street address" />
+              <InputField label="Label" value={newAddress.label} onChangeText={text => setNewAddress({ ...newAddress, label: text })} placeholder="e.g. Home, Office" />
+              <InputField label="Address Line" value={newAddress.line1} onChangeText={text => setNewAddress({ ...newAddress, line1: text })} placeholder="Street address" />
               <InputField label="City" value={newAddress.city} onChangeText={text => setNewAddress({ ...newAddress, city: text })} placeholder="City" />
               <InputField label="State" value={newAddress.state} onChangeText={text => setNewAddress({ ...newAddress, state: text })} placeholder="State" />
-              <InputField label="Zip Code" value={newAddress.zipCode} onChangeText={text => setNewAddress({ ...newAddress, zipCode: text })} placeholder="ZIP" />
+              <InputField label="Pincode" value={newAddress.pincode} onChangeText={text => setNewAddress({ ...newAddress, pincode: text.replace(/[^0-9]/g, '') })} placeholder="6-digit Pincode" keyboardType="number-pad" maxLength={6} />
             </ScrollView>
 
             <View style={styles.modalActions}>

@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import LinearGradient from 'react-native-linear-gradient';
 import Icon from 'react-native-vector-icons/MaterialIcons';
-import AsyncStorage from '@react-native-async-storage/async-storage'
-import { useEffect } from 'react'
+import { useAuth } from '../context/AuthContext';
+import { updateProfileApi } from './Utils/auth';
 
 // ✅ Memoized reusable input field
 const InputField = React.memo(({ label, value, onChangeText, editable, keyboardType = 'default', placeholder }) => (
@@ -28,35 +28,26 @@ const InputField = React.memo(({ label, value, onChangeText, editable, keyboardT
 
 
 const PersonalInfo = ({ navigation }) => {
-  useEffect(() => {
-  const loadUser = async () => {
-    const storedUser = await AsyncStorage.getItem('user')
+  const { user: authUser, saveAuth } = useAuth()
 
-    if (storedUser) {
-      const parsedUser = JSON.parse(storedUser)
-
-      setUser({
-        name: parsedUser.name || '',
-        email: parsedUser.email || '',
-        phone: parsedUser.phone || '',
-        dateOfBirth: parsedUser.dateOfBirth || '',
-        gender: parsedUser.gender || ''
-      })
-    }
-  }
-
-  loadUser()
-}, [])
   const [user, setUser] = useState({
-    name: "",
-    email: "",
-    phone: "",
-    dateOfBirth: "",
-    gender: ""
+    name: authUser?.name || '',
+    email: authUser?.email || '',
+    phone: authUser?.phone || '',
   });
 
   const [isEditing, setIsEditing] = useState(false);
   const [originalUser, setOriginalUser] = useState({ ...user });
+
+  useEffect(() => {
+    if (authUser) {
+      setUser({
+        name: authUser.name || '',
+        email: authUser.email || '',
+        phone: authUser.phone || '',
+      })
+    }
+  }, [authUser])
 
   const handleEdit = () => {
     setOriginalUser({ ...user });
@@ -68,19 +59,19 @@ const PersonalInfo = ({ navigation }) => {
     setIsEditing(false);
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!user.name.trim()) return Alert.alert('Error', 'Please enter your full name');
-    if (!user.email.trim()) return Alert.alert('Error', 'Please enter your email address');
     if (!user.phone.trim()) return Alert.alert('Error', 'Please enter your phone number');
-
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(user.email)) return Alert.alert('Error', 'Please enter a valid email address');
-
     if (user.phone.length < 10) return Alert.alert('Error', 'Please enter a valid phone number');
 
-    console.log('Saving user data:', user);
-    setIsEditing(false);
-    Alert.alert('Success', 'Your information has been updated successfully!');
+    try {
+      const res = await updateProfileApi({ name: user.name, phone: user.phone })
+      await saveAuth(null, res.data) // update stored user (token stays same)
+      setIsEditing(false);
+      Alert.alert('Success', 'Profile updated successfully!');
+    } catch (err) {
+      Alert.alert('Error', err?.response?.data?.message || 'Failed to update profile')
+    }
   };
 
   return (

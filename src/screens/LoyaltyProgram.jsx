@@ -1,10 +1,14 @@
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import LinearGradient from 'react-native-linear-gradient';
 import Icon from 'react-native-vector-icons/MaterialIcons';
+import { useAuth } from '../context/AuthContext';
 
 const LoyaltyProgram = ({ navigation }) => {
+  const { user } = useAuth();
+  const myPoints = user?.loyaltyPoints ?? 0;
+
   const rewards = [
     {
       points: 100,
@@ -46,8 +50,11 @@ const LoyaltyProgram = ({ navigation }) => {
         <View style={styles.content}>
           <View style={styles.pointsCard}>
             <Text style={styles.pointsLabel}>Your Dairy Points</Text>
-            <Text style={styles.pointsCount}>1,250</Text>
+            <Text style={styles.pointsCount}>{myPoints.toLocaleString()}</Text>
             <Text style={styles.pointsSubtitle}>Available for redemption</Text>
+            <Text style={[styles.pointsSubtitle, { marginTop: 6, fontSize: 12 }]}>
+              Earn 10 pts/order + 1 pt per ₹10 spent
+            </Text>
           </View>
 
           <Text style={styles.sectionTitle}>Dairy Rewards</Text>
@@ -59,18 +66,19 @@ const LoyaltyProgram = ({ navigation }) => {
                 <Text style={styles.rewardTitle}>{reward.reward}</Text>
                 <Text style={styles.rewardDescription}>{reward.description}</Text>
               </View>
-              <TouchableOpacity 
+              <TouchableOpacity
                 style={[
-                  styles.redeemButton, 
-                  reward.points > 1250 && styles.redeemButtonDisabled
+                  styles.redeemButton,
+                  reward.points > myPoints && styles.redeemButtonDisabled
                 ]}
-                disabled={reward.points > 1250}
+                disabled={reward.points > myPoints}
+                onPress={() => Alert.alert('Redeem Reward', `Redeem ${reward.points} pts for ${reward.reward}?\n\nContact our support to process this reward.`)}
               >
                 <Text style={[
                   styles.redeemButtonText,
-                  reward.points > 1250 && styles.redeemButtonTextDisabled
+                  reward.points > myPoints && styles.redeemButtonTextDisabled
                 ]}>
-                  {reward.points > 1250 ? 'Need More Points' : 'Redeem'}
+                  {reward.points > myPoints ? `Need ${reward.points - myPoints} more` : 'Redeem'}
                 </Text>
               </TouchableOpacity>
             </View>

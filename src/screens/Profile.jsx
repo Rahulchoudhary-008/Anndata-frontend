@@ -1,24 +1,18 @@
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native'
-import React from 'react'
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native'
+import React, { useEffect } from 'react'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import LinearGradient from 'react-native-linear-gradient'
 import Icon from 'react-native-vector-icons/MaterialIcons'
-import AsyncStorage from '@react-native-async-storage/async-storage'
-import { useEffect, useState } from 'react'
+import { useAuth } from '../context/AuthContext'
 
 const Profile = ({ navigation }) => {
-  const [user, setUser] = useState(null)
+  const { user, logout, saveAuth } = useAuth()
 
   useEffect(() => {
-    const loadUser = async () => {
-      const storedUser = await AsyncStorage.getItem('user')
-
-      if (storedUser) {
-        setUser(JSON.parse(storedUser))
-      }
-    }
-
-    loadUser()
+    // Refresh user data (gets latest loyaltyPoints + orderStats)
+    import('./Utils/auth').then(({ getMeApi }) => {
+      getMeApi().then(res => saveAuth(null, res.data)).catch(() => {})
+    })
   }, [])
 
   const menuItems = [
@@ -59,6 +53,12 @@ const Profile = ({ navigation }) => {
       screen: "PrivacySecurity"
     },
     {
+      icon: "chat",
+      title: "Chat with Us",
+      description: "Instant answers from our assistant",
+      screen: "Chatbot"
+    },
+    {
       icon: "help-outline",
       title: "Help & Support",
       description: "Get help with your account",
@@ -97,9 +97,17 @@ const Profile = ({ navigation }) => {
   }
 
   const handleLogout = () => {
-    // Add your logout logic here
-    console.log('Logout pressed')
-    navigation.replace('Login')
+    Alert.alert('Logout', 'Are you sure you want to logout?', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Logout',
+        style: 'destructive',
+        onPress: async () => {
+          await logout()
+          navigation.reset({ index: 0, routes: [{ name: 'Login' }] })
+        },
+      },
+    ])
   }
 
 
@@ -151,11 +159,11 @@ const Profile = ({ navigation }) => {
             <Text style={styles.loyaltyTitle}>Loyalty Points</Text>
           </View>
           <View style={styles.pointsContainer}>
-            <Text style={styles.pointsCount}>{user?.loyaltyPoints}</Text>
+            <Text style={styles.pointsCount}>{user?.loyaltyPoints ?? 0}</Text>
             <Text style={styles.pointsLabel}>Points</Text>
           </View>
           <Text style={styles.loyaltyText}>
-            You've earned {user?.loyaltyPoints} points since {user?.joinDate}
+            Earn 10 pts per order + 1 pt per ₹10 spent. Redeem for rewards!
           </Text>
           <TouchableOpacity style={styles.rewardsButton} onPress={handleViewRewards}>
             <Text style={styles.rewardsButtonText}>View Rewards</Text>
@@ -165,17 +173,17 @@ const Profile = ({ navigation }) => {
         {/* Quick Stats */}
         <View style={styles.statsContainer}>
           <View style={styles.statItem}>
-            <Text style={styles.statNumber}>12</Text>
+            <Text style={styles.statNumber}>{user?.orderStats?.totalOrders ?? 0}</Text>
             <Text style={styles.statLabel}>Orders</Text>
           </View>
           <View style={styles.statDivider} />
           <View style={styles.statItem}>
-            <Text style={styles.statNumber}>8</Text>
+            <Text style={styles.statNumber}>{user?.orderStats?.deliveredOrders ?? 0}</Text>
             <Text style={styles.statLabel}>Delivered</Text>
           </View>
           <View style={styles.statDivider} />
           <View style={styles.statItem}>
-            <Text style={styles.statNumber}>4</Text>
+            <Text style={styles.statNumber}>{user?.orderStats?.monthOrders ?? 0}</Text>
             <Text style={styles.statLabel}>This Month</Text>
           </View>
         </View>

@@ -1,5 +1,11 @@
 import React from 'react'
-import { StyleSheet } from 'react-native'
+import { StyleSheet, Text, TextInput } from 'react-native'
+
+// Disable system font scaling globally — prevents layout breaks when user increases phone font size
+if (Text.defaultProps == null) (Text as any).defaultProps = {}
+;(Text as any).defaultProps.allowFontScaling = false
+if (TextInput.defaultProps == null) (TextInput as any).defaultProps = {}
+;(TextInput as any).defaultProps.allowFontScaling = false
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { NavigationContainer } from '@react-navigation/native'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
@@ -8,6 +14,7 @@ import Icon from 'react-native-vector-icons/FontAwesome'
 import Home from "./src/screens/Home"
 import Search from "./src/screens/Search"
 import { CartProvider } from "./src/context/CartContext"
+import { AuthProvider } from "./src/context/AuthContext"
 import Cart from "./src/screens/Cart"
 import Profile from "./src/screens/Profile"
 import PersonalInfo from "./src/screens/PersonalInfo"
@@ -31,6 +38,8 @@ import SplashScreen from './src/screens/SplashScreen'
 import ForgotPassword from './src/screens/ForgotPassword'
 import OtpScreen from './src/screens/OtpScreen'
 import ResetPassword from './src/screens/ResetPassword'
+import Chatbot from './src/screens/Chatbot'
+import ProductDetail from './src/screens/ProductDetail'
 
 const Tab = createBottomTabNavigator();
 const ProfileStack = createNativeStackNavigator();
@@ -59,7 +68,7 @@ function ProfileStackNavigator() {
       <ProfileStack.Screen name="Licenses" component={Licenses} />
       <ProfileStack.Screen name="RefundPolicy" component={RefundPolicy} />
       <ProfileStack.Screen name="DeliveryPolicy" component={DeliveryPolicy} />
-      {/* <ProfileStack.Screen name="Profile" component={ProfileScreen} /> */}
+      <ProfileStack.Screen name="Chatbot" component={Chatbot} />
     </ProfileStack.Navigator>
   )
 }
@@ -162,6 +171,8 @@ function MainNavigator() {
       <MainStack.Screen name="ForgotPassword" component={ForgotPassword} />
       <MainStack.Screen name="OtpScreen" component={OtpScreen} />
       <MainStack.Screen name="ResetPassword" component={ResetPassword} />
+      <MainStack.Screen name="Chatbot" component={Chatbot} />
+      <MainStack.Screen name="ProductDetail" component={ProductDetail} />
     </MainStack.Navigator>
   )
 }
@@ -170,9 +181,11 @@ const App = () => {
   return (
     <SafeAreaView style={{ flex: 1 }}>
       <NavigationContainer>
-        <CartProvider>
-          <MainNavigator />
-        </CartProvider>
+        <AuthProvider>
+          <CartProvider>
+            <MainNavigator />
+          </CartProvider>
+        </AuthProvider>
       </NavigationContainer>
     </SafeAreaView>
   )

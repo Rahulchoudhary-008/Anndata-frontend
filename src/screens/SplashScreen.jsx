@@ -7,6 +7,7 @@ import {
   StatusBar,
   Animated
 } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const SplashScreen = ({ navigation }) => {
 
@@ -30,9 +31,10 @@ const SplashScreen = ({ navigation }) => {
       })
     ]).start();
 
-    // 🔥 navigate after 3 sec
-    const timer = setTimeout(() => {
-      navigation.replace('Login'); 
+    // Navigate after 3 sec — to MainTabs if already logged in, else Login
+    const timer = setTimeout(async () => {
+      const token = await AsyncStorage.getItem('token')
+      navigation.replace(token ? 'MainTabs' : 'Login')
     }, 3000);
 
     return () => clearTimeout(timer);
@@ -56,11 +58,13 @@ const SplashScreen = ({ navigation }) => {
           }
         ]}
       >
-        <Image
-          source={require('../../ProjectFolder/assets/logo.png')}
-          style={styles.logo}
-          resizeMode="contain"
-        />
+        <View style={styles.logoRing}>
+          <Image
+            source={require('../assets/logo.png')}
+            style={styles.logo}
+            resizeMode="cover"
+          />
+        </View>
 
         <Text style={styles.appName}>Anndata</Text>
         <Text style={styles.tagline}>Fresh from farm to home</Text>
@@ -90,10 +94,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
 
-  logo: {
-    width: 150,
-    height: 150,
+  logoRing: {
+    width: 160,
+    height: 160,
+    borderRadius: 80,
+    backgroundColor: '#fff',
+    justifyContent: 'center',
+    alignItems: 'center',
     marginBottom: 20,
+    overflow: 'hidden',
+    elevation: 8,
+  },
+  logo: {
+    width: 160,
+    height: 160,
   },
 
   appName: {

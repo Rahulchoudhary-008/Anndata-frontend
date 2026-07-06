@@ -1,16 +1,16 @@
 import api from './api'
 
 export const addToCart = (productId, qty) =>
-  api.post('/cart/add', { productId, qty })
+  api.post('/api/cart/add', { productId, qty })
 
-export const getCart = () => api.get('/cart')
+export const getCart = () => api.get('/api/cart/')
 
 export const removeFromCart = productId =>
-  api.delete(`/cart/remove/${productId}`)
+  api.delete(`/api/cart/remove/${productId}`)
 
 export const clearCart = () =>
-  api.delete('/cart/clear')
+  api.delete('/api/cart/clear')
 
 export const updateCart = (productId, qty) =>
-  api.put('/cart/update', { productId, qty })
+  api.put('/api/cart/update', { productId, qty })
 

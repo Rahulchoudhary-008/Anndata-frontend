@@ -1,41 +1,41 @@
 {
   "project_info": {
-    "project_number": "388196631924",
-    "project_id": "anndataapp-822b9",
-    "storage_bucket": "anndataapp-822b9.firebasestorage.app"
+    "project_number": "576092154048",
+    "project_id": "anndata-db",
+    "storage_bucket": "anndata-db.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:388196631924:android:e7daaa1bc3e8c8b9161821",
+        "mobilesdk_app_id": "1:576092154048:android:923e9af70847b508f66525",
         "android_client_info": {
           "package_name": "com.anndata"
         }
       },
       "oauth_client": [
         {
-          "client_id": "388196631924-dlqhdti6bu9nq3clma1tnv4otq960usj.apps.googleusercontent.com",
+          "client_id": "576092154048-7613cuvrs50icqt4iii5kepel0lt5a59.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
             "package_name": "com.anndata",
-            "certificate_hash": "5e8f16062ea3cd2c4a0d547876baa6f38cabf625"
+            "certificate_hash": "c24c0fff24b99658ab9fcf0227cb49e26d156ca6"
           }
         },
         {
-          "client_id": "388196631924-ipuvk0p16talts1fa32tums6lbloe2p7.apps.googleusercontent.com",
+          "client_id": "576092154048-2mrd72lnl157ljkoqu7vo2ngmiu624su.apps.googleusercontent.com",
           "client_type": 3
         }
       ],
       "api_key": [
         {
-          "current_key": "AIzaSyAjgKa1odUB2mtJZvOH3K446-xn2FoWiDk"
+          "current_key": "AIzaSyCyFeZTARjhEx3atY1ZNQ1vnrhdEOw4_Yc"
         }
       ],
       "services": {
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "388196631924-ipuvk0p16talts1fa32tums6lbloe2p7.apps.googleusercontent.com",
+              "client_id": "576092154048-2mrd72lnl157ljkoqu7vo2ngmiu624su.apps.googleusercontent.com",
               "client_type": 3
             }
           ]

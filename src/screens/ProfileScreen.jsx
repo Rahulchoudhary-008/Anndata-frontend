@@ -89,10 +89,9 @@ const ProfileScreen = ({ navigation }) => {
       <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
         {/* Profile Header */}
         <View style={styles.profileHeader}>
-          <Image 
-            source={{ uri: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150' }}
-            style={styles.profileImage}
-          />
+          <View style={[styles.profileImage, { backgroundColor: '#e8f5e9', justifyContent: 'center', alignItems: 'center' }]}>
+            <Icon name="person" size={50} color="#4CAF50" />
+          </View>
           <View style={styles.profileInfo}>
             <Text style={styles.userName}>{user.name}</Text>
             <Text style={styles.userEmail}>{user.email}</Text>

@@ -6,6 +6,7 @@ import {
   removeFromCart as removeApi,
   clearCart as clearCartApi
 } from '../screens/Utils/cart'
+import { applyCouponApi, removeCouponApi } from '../screens/Utils/product'
 
 const CartContext = createContext()
 
@@ -27,15 +28,8 @@ export const CartProvider = ({ children }) => {
 
   // 🔥 FIXED ADD TO CART
   const addToCart = async (productId) => {
-    try {
-      await addApi(productId, 1)
-
-      // 🔥 IMPORTANT: reload latest cart
-      await loadCart()
-
-    } catch (err) {
-      console.log(err)
-    }
+    await addApi(productId, 1)
+    await loadCart()
   }
 
   const increaseQty = async (productId) => {
@@ -73,6 +67,17 @@ export const CartProvider = ({ children }) => {
     await loadCart()
   }
 
+  const applyCoupon = async (code) => {
+    const res = await applyCouponApi(code)
+    await loadCart()
+    return res
+  }
+
+  const removeCoupon = async () => {
+    await removeCouponApi()
+    await loadCart()
+  }
+
   const totalItems = cart.items.reduce(
     (t, i) => t + i.qty,
     0
@@ -92,6 +97,8 @@ export const CartProvider = ({ children }) => {
         decreaseQty,
         removeFromCart,
         clearCart,
+        applyCoupon,
+        removeCoupon,
         totalItems,
         totalPrice
       }}
