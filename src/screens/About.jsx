@@ -8,7 +8,7 @@ const About = ({ navigation }) => {
   const appInfo = {
     version: '1.0.0',
     build: '2025.01.001',
-    lastUpdated: 'October 2025'
+    lastUpdated: 'March 2026'
   };
 
   const openWebsite = () => {

@@ -14,11 +14,27 @@
       },
       "oauth_client": [
         {
+          "client_id": "576092154048-05d7i5jo1s0fci7q4hj3d8hos2876ko9.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.anndata",
+            "certificate_hash": "426d15694f42b8c40761f6913e6af3d90f70fd1e"
+          }
+        },
+        {
           "client_id": "576092154048-7613cuvrs50icqt4iii5kepel0lt5a59.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
             "package_name": "com.anndata",
             "certificate_hash": "c24c0fff24b99658ab9fcf0227cb49e26d156ca6"
+          }
+        },
+        {
+          "client_id": "576092154048-likmsvukeksf0n6nm7u0affmccv3bdf0.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.anndata",
+            "certificate_hash": "4216ff2a02059465a0032ee6f484cef5ebaa9dbc"
           }
         },
         {
